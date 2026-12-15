@@ -2,27 +2,27 @@
 import { Image } from 'astro:assets';
 import ButtonLink from '@/components/ui/ButtonLink.astro';
 import Icon from '@/components/ui/Icon.astro';
-import { EQUIPMENT_CATEGORIES, EQUIPMENT_ITEMS } from '@/lib/data/equipment';
+import { EQUIPMENT_CATEGORIES } from '@/lib/data/equipment';
 import { EQUIPMENT_CATEGORY_IMAGES } from '@/lib/data/media';
+import type { EquipmentItem } from '@/lib/types/catalog';
+
+interface Props { equipment: EquipmentItem[] }
+const { equipment } = Astro.props;
 
 const featuredByCategory = EQUIPMENT_CATEGORIES.map((category) => {
-  const count = EQUIPMENT_ITEMS.filter((eq) => eq.categorySlug === category.slug).length;
-  const powerSet = Array.from(
-    new Set(
-      EQUIPMENT_ITEMS.filter((eq) => eq.categorySlug === category.slug).map((eq) => eq.powerType),
-    ),
-  );
+  const items = equipment.filter((item) => item.categorySlug === category.slug);
+  const powerSet = new Set(items.map((item) => item.powerType));
   return {
     ...category,
-    count,
-    powerAttr: powerSet.join(' '),
+    count: items.length,
+    powerAttr: Array.from(powerSet).join(' '),
   };
 });
 ---
 
 <section class="section section--white" id="linhas-locacao" aria-labelledby="lines-title">
   <div class="container">
-    <div class="section-header">
+    <div class="section-header" data-scroll-reveal>
       <div>
         <h2 id="lines-title">Oito frentes de maquinário para cada etapa da obra.</h2>
         <div class="section-tag-row">

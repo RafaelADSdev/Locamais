@@ -13,14 +13,14 @@ export const EQUIPMENT_CATEGORIES: EquipmentCategory[] = [
     bayCode: 'BAIA A1',
     title: 'Concretagem e Mistura',
     shortTitle: 'Concretagem',
-    summary: 'Betoneiras de 150 L e 400 L, vibradores de imersão e réguas vibratórias revisadas para traço contínuo.',
+    summary: 'Betoneiras de 120 L, 150 L, 250 L e 400 L, vibradores de concreto e réguas vibratórias.',
     heroSummary:
       'Mistura uniforme, adensamento sem brocas e nivelamento de piso para sapatas, pilares e lajes.',
     imageKey: 'concretagem',
     imageAlt: 'Betoneira 400 litros e vibrador de concreto preparados sobre laje em obra',
     highlights: [
       'Tambor e cremalheira inspecionados antes de cada saída',
-      'Opções monofásicas 220V com cabo PP e proteção elétrica',
+      'Betoneiras compactas de 120 L e opções de 250 L e 400 L',
       'Mangotes vibratórios com comprimentos de 3 m a 5 m',
     ],
     siteChecklist: [
@@ -52,7 +52,7 @@ export const EQUIPMENT_CATEGORIES: EquipmentCategory[] = [
     bayCode: 'BAIA A2',
     title: 'Andaimes e Acesso Seguro',
     shortTitle: 'Andaimes',
-    summary: 'Torres tubulares 1,00 m e 1,50 m, andaimes fachadeiros, rodízios travantes, pisos metálicos e escadas.',
+    summary: 'Andaimes e pisos metálicos de 1 m e 1,5 m, balancins de 2 m e 3 m, cadeirinhas e escadas.',
     heroSummary:
       'Montagem modulada para alvenaria, reboco, fachada, elétrica e pintura em conformidade com a NR-18.',
     imageKey: 'andaimes',
@@ -61,6 +61,7 @@ export const EQUIPMENT_CATEGORIES: EquipmentCategory[] = [
       'Painéis de 1,00 x 1,00 m e 1,50 x 1,50 m de encaixe rápido',
       'Kit completo com plataformas metálicas, diagonais e guarda-corpo',
       'Rodízios com trava dupla ou sapatas reguláveis para desníveis',
+      'Balancins de 2 m e 3 m e cadeirinha individual para serviço em fachada',
     ],
     siteChecklist: [
       'Usar sapatas ajustáveis em piso irregular e travar rodízios antes de subir.',
@@ -91,14 +92,14 @@ export const EQUIPMENT_CATEGORIES: EquipmentCategory[] = [
     bayCode: 'BAIA B1',
     title: 'Escoramento Metálico',
     shortTitle: 'Escoramento',
-    summary: 'Escoras reguláveis de 2,00 m a 4,50 m, forcados e vigas metálicas para lajes e vigamentos.',
+    summary: 'Escoras metálicas com opções de até 5 m, forcados e vigas para lajes e vigamentos.',
     heroSummary:
       'Substitua pontaletes de madeira por ajuste milimétrico, maior carga admissível e reaproveitamento limpo.',
     imageKey: 'escoramento',
     imageAlt: 'Escoras metálicas telescópicas sustentando forma de laje de concreto armado',
     highlights: [
       'Regulagem fina por rosca e pino trava em aço estrutural',
-      'Modelos padrão até 3,60 m e pé-direito alto até 4,50 m',
+      'Escoras de 3 m, 4 m e 5 m para diferentes pés-direitos',
       'Forcados simples e duplos compatíveis com pontaletes e vigas',
     ],
     siteChecklist: [
@@ -164,14 +165,14 @@ export const EQUIPMENT_CATEGORIES: EquipmentCategory[] = [
     bayCode: 'BAIA C1',
     title: 'Demolição e Perfuração Pesada',
     shortTitle: 'Demolição',
-    summary: 'Marteletes rompedores de 10 kg a 30 kg, perfuradores SDS-Max e perfuratrizes de solo.',
+    summary: 'Marteletes de 2 kg a 30 kg para perfuração e demolição, além de perfuratrizes de solo.',
     heroSummary:
       'Alta energia de impacto para abertura de pisos, quebra de vigas, rasgos hidráulicos e estacas.',
     imageKey: 'demolicao',
     imageAlt: 'Martelete rompedor elétrico pesado com ponteiro em bloco de concreto armado',
     highlights: [
       'Rompedor 30 kg para pisos de concreto armado e fundações',
-      'Rompedor 15 kg e 11 kg para alvenaria, revestimentos e paredes',
+      'Modelos intermediários de 11 kg e 16 kg, além dos marteletes leves de 2 kg e 5 kg',
       'Acompanha ponteiro e talhadeira revisados conforme a aplicação',
     ],
     siteChecklist: [
@@ -198,7 +199,7 @@ export const EQUIPMENT_CATEGORIES: EquipmentCategory[] = [
     bayCode: 'BAIA C2',
     title: 'Ferramentas Elétricas, Corte e Solda',
     shortTitle: 'Ferramentas Elétricas',
-    summary: 'Serras mármore, cortadoras de piso, esmerilhadeiras, serras circulares, inversoras de solda e lavadoras.',
+    summary: 'Cortadoras de piso, policortes, serras, esmerilhadeiras, inversoras de solda e lavadoras.',
     heroSummary:
       'Corte limpo em porcelanato, madeira e aço, além de soldagem ágil e limpeza de alta pressão.',
     imageKey: 'ferramentas-eletricas',
@@ -266,7 +267,7 @@ export const EQUIPMENT_CATEGORIES: EquipmentCategory[] = [
     bayCode: 'BAIA D2',
     title: 'Elevação e Movimentação de Carga',
     shortTitle: 'Elevação e Carga',
-    summary: 'Guinchos de coluna elétricos, talhas manuais de corrente e paleteiras hidráulicas para obra.',
+    summary: 'Guinchos foguete e de coluna, talhas manuais e paleteiras hidráulicas para obra.',
     heroSummary:
       'Agilize o transporte vertical de argamassa, tijolos e ferragens e reduza esforço manual no pátio.',
     imageKey: 'elevacao-e-movimentacao',
@@ -322,6 +323,24 @@ export const EQUIPMENT_ITEMS: EquipmentItem[] = [
     weightOrReach: 'Passa em portas de 70 cm',
     application: 'Reformas internas, apartamentos e pequenas frentes de reboco.',
     defaultPeriod: 'diaria',
+  },
+  {
+    id: 'eq-betoneira-120l',
+    code: 'LOC-105',
+    categorySlug: 'concretagem',
+    name: 'Betoneira 120 L',
+    capacityOrPower: '120 L',
+    application: 'Mistura de argamassa e concreto em pequenas reformas.',
+    defaultPeriod: 'diaria',
+  },
+  {
+    id: 'eq-betoneira-250l',
+    code: 'LOC-106',
+    categorySlug: 'concretagem',
+    name: 'Betoneira 250 L',
+    capacityOrPower: '250 L',
+    application: 'Mistura de concreto e argamassa para alvenaria e reformas.',
+    defaultPeriod: 'semanal',
   },
   {
     id: 'eq-vibrador-concreto',
@@ -398,6 +417,53 @@ export const EQUIPMENT_ITEMS: EquipmentItem[] = [
     defaultPeriod: 'diaria',
   },
   {
+    id: 'eq-piso-metalico-100',
+    code: 'LOC-205',
+    categorySlug: 'andaimes',
+    name: 'Piso Metálico para Andaime de 1 m',
+    powerType: 'estrutural',
+    weightOrReach: 'Comprimento de 1 m',
+    application: 'Plataforma de trabalho para módulos de andaime compatíveis.',
+    defaultPeriod: 'semanal',
+  },
+  {
+    id: 'eq-piso-metalico-150',
+    code: 'LOC-206',
+    categorySlug: 'andaimes',
+    name: 'Piso Metálico para Andaime de 1,5 m',
+    powerType: 'estrutural',
+    weightOrReach: 'Comprimento de 1,5 m',
+    application: 'Plataforma de trabalho para módulos de andaime compatíveis.',
+    defaultPeriod: 'semanal',
+  },
+  {
+    id: 'eq-balancim-2m',
+    code: 'LOC-207',
+    categorySlug: 'andaimes',
+    name: 'Balancim de 2 m',
+    weightOrReach: 'Plataforma de 2 m',
+    application: 'Acesso suspenso para serviços em fachadas.',
+    defaultPeriod: 'semanal',
+  },
+  {
+    id: 'eq-balancim-3m',
+    code: 'LOC-208',
+    categorySlug: 'andaimes',
+    name: 'Balancim de 3 m',
+    weightOrReach: 'Plataforma de 3 m',
+    application: 'Acesso suspenso para serviços em fachadas.',
+    defaultPeriod: 'semanal',
+  },
+  {
+    id: 'eq-cadeirinha-individual',
+    code: 'LOC-209',
+    categorySlug: 'andaimes',
+    name: 'Cadeirinha Individual',
+    capacityOrPower: '1 operador',
+    application: 'Acesso individual para manutenção e serviços em fachada.',
+    defaultPeriod: 'semanal',
+  },
+  {
     id: 'eq-escora-360',
     code: 'LOC-301',
     categorySlug: 'escoramento',
@@ -420,6 +486,36 @@ export const EQUIPMENT_ITEMS: EquipmentItem[] = [
     capacityOrPower: 'Alta capacidade axial',
     weightOrReach: 'Altura 3,10 m a 4,50 m',
     application: 'Mezaninos, pavimentos térreos de lojas e galpões.',
+    defaultPeriod: 'mensal',
+  },
+  {
+    id: 'eq-escora-3m',
+    code: 'LOC-304',
+    categorySlug: 'escoramento',
+    name: 'Escora Metálica de 3 m',
+    powerType: 'estrutural',
+    weightOrReach: 'Altura de 3 m',
+    application: 'Escoramento de formas de lajes e vigas conforme o projeto da obra.',
+    defaultPeriod: 'mensal',
+  },
+  {
+    id: 'eq-escora-4m',
+    code: 'LOC-305',
+    categorySlug: 'escoramento',
+    name: 'Escora Metálica de 4 m',
+    powerType: 'estrutural',
+    weightOrReach: 'Altura de 4 m',
+    application: 'Escoramento de formas de lajes e vigas conforme o projeto da obra.',
+    defaultPeriod: 'mensal',
+  },
+  {
+    id: 'eq-escora-5m',
+    code: 'LOC-306',
+    categorySlug: 'escoramento',
+    name: 'Escora Metálica de 5 m',
+    powerType: 'estrutural',
+    weightOrReach: 'Altura de 5 m',
+    application: 'Escoramento de lajes e vigas em obras com pé-direito elevado.',
     defaultPeriod: 'mensal',
   },
   {
@@ -509,6 +605,33 @@ export const EQUIPMENT_ITEMS: EquipmentItem[] = [
     defaultPeriod: 'diaria',
   },
   {
+    id: 'eq-martelete-2kg',
+    code: 'LOC-505',
+    categorySlug: 'demolicao',
+    name: 'Martelete de 2 kg',
+    weightOrReach: '2 kg',
+    application: 'Perfurações e fixações leves em obra.',
+    defaultPeriod: 'diaria',
+  },
+  {
+    id: 'eq-martelete-5kg',
+    code: 'LOC-506',
+    categorySlug: 'demolicao',
+    name: 'Martelete de 5 kg',
+    weightOrReach: '5 kg',
+    application: 'Perfuração e intervenções em reformas.',
+    defaultPeriod: 'diaria',
+  },
+  {
+    id: 'eq-martelete-11kg',
+    code: 'LOC-507',
+    categorySlug: 'demolicao',
+    name: 'Martelete de 11 kg',
+    weightOrReach: '11 kg',
+    application: 'Demolição de alvenaria e remoção de revestimentos.',
+    defaultPeriod: 'diaria',
+  },
+  {
     id: 'eq-perfuratriz-solo',
     code: 'LOC-504',
     categorySlug: 'demolicao',
@@ -530,6 +653,14 @@ export const EQUIPMENT_ITEMS: EquipmentItem[] = [
     capacityOrPower: '13 HP • Corte até 12 cm',
     weightOrReach: 'Tanque de refrigeração integrado',
     application: 'Juntas de dilatação em piso industrial e abertura de valas em via.',
+    defaultPeriod: 'diaria',
+  },
+  {
+    id: 'eq-policorte',
+    code: 'LOC-606',
+    categorySlug: 'ferramentas-eletricas',
+    name: 'Policorte',
+    application: 'Corte de tubos, barras e perfis metálicos.',
     defaultPeriod: 'diaria',
   },
   {
@@ -643,12 +774,35 @@ export const EQUIPMENT_ITEMS: EquipmentItem[] = [
     application: 'Movimentação rápida de cimento, blocos e porcelanatos paletizados.',
     defaultPeriod: 'semanal',
   },
+  {
+    id: 'eq-guincho-foguete',
+    code: 'LOC-803',
+    categorySlug: 'elevacao-e-movimentacao',
+    name: 'Guincho Foguete',
+    application: 'Elevação vertical de materiais em obra.',
+    defaultPeriod: 'semanal',
+  },
+  {
+    id: 'eq-talha-manual',
+    code: 'LOC-804',
+    categorySlug: 'elevacao-e-movimentacao',
+    name: 'Talha Manual',
+    powerType: 'estrutural',
+    powerLabel: 'Acionamento manual',
+    application: 'Içamento de cargas em montagem, manutenção e movimentação de materiais.',
+    defaultPeriod: 'diaria',
+  },
 ];
+
+export function getEquipmentQuoteSpec(item: EquipmentItem): string {
+  const specs = [item.powerLabel, item.capacityOrPower].filter(Boolean).join(' · ');
+  return specs || item.weightOrReach || 'Especificações sob consulta';
+}
 
 export function getEquipmentCategoryBySlug(slug: string): EquipmentCategory | undefined {
   return EQUIPMENT_CATEGORIES.find((cat) => cat.slug === slug);
 }
 
-export function getEquipmentByCategory(categorySlug: string): EquipmentItem[] {
-  return EQUIPMENT_ITEMS.filter((item) => item.categorySlug === categorySlug);
+export function getEquipmentByCategory(categorySlug: string, items = EQUIPMENT_ITEMS): EquipmentItem[] {
+  return items.filter((item) => item.categorySlug === categorySlug);
 }

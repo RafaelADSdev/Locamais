@@ -1,0 +1,42 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+import '@/styles/global.css';
+import '@/styles/admin.css';
+
+interface Props {
+  title: string;
+  signedIn?: boolean;
+}
+
+const { title, signedIn = false } = Astro.props;
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#101012" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{title} | Administração LocaMais</title>
+  </head>
+  <body class="admin-body">
+    <a class="skip-link" href="#admin-content">Pular para o conteúdo principal</a>
+    <header class="admin-top">
+      <div class="container admin-top-inner">
+        <a class="admin-brand" href={signedIn ? '/admin' : '/admin/login'} aria-label="Administração LocaMais">
+          <img src="/brand/locamais-logo-white.svg" alt="LocaMais" width="114" height="32" />
+          <span>Administração</span>
+        </a>
+        <nav aria-label="Navegação administrativa" class="admin-nav">
+          <a href="/">Ver site <Icon name="arrow-up-right" size={15} /></a>
+          {signedIn && <form method="post" action="/admin/sair"><button type="submit">Sair</button></form>}
+        </nav>
+      </div>
+    </header>
+    <main id="admin-content">
+      <slot />
+    </main>
+  </body>
+</html>

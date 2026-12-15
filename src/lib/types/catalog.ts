@@ -37,13 +37,14 @@ export interface EquipmentItem {
   code: string;
   categorySlug: string;
   name: string;
-  powerType: PowerType;
-  powerLabel: string;
-  capacityOrPower: string;
-  weightOrReach: string;
+  powerType?: PowerType;
+  powerLabel?: string;
+  capacityOrPower?: string;
+  weightOrReach?: string;
   application: string;
   defaultPeriod: RentalPeriod;
   featuredOnHome?: boolean;
+  imageUrl?: string;
 }
 
 export type WarehouseDepartmentSlug =
@@ -70,6 +71,7 @@ export interface WarehouseItem {
   specLabel: string;
   application: string;
   featuredOnHome?: boolean;
+  imageUrl?: string;
 }
 
 export interface WorkStage {

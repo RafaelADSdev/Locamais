@@ -1,0 +1,236 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { adminClient, getCatalogAdmin } from '@/lib/catalog/admin-session';
+import { POWER_OPTIONS, ProductInputError, saveProduct, STREAM_LABEL } from '@/lib/catalog/admin-products';
+import { productImageUrl } from '@/lib/catalog/catalog-server';
+import type { ProductRow } from '@/lib/catalog/catalog-rows';
+import { EQUIPMENT_CATEGORIES, RENTAL_PERIOD_LABELS } from '@/lib/data/equipment';
+import { WAREHOUSE_DEPARTMENTS } from '@/lib/data/warehouse';
+import { getEquipmentItemImage, getWarehouseItemImage } from '@/lib/data/media';
+import { toEquipment } from '@/lib/catalog/catalog-rows';
+
+export const prerender = false;
+
+const client = adminClient(Astro);
+if (!client || !await getCatalogAdmin(client)) return Astro.redirect('/admin/login', 303);
+
+const id = Astro.params.id ?? '';
+const editing = id !== 'novo';
+let product: ProductRow | undefined;
+let failedToLoad = false;
+if (editing) {
+  const { data, error } = await client.from('locamais_products').select('*').eq('id', id).maybeSingle();
+  if (data) product = data;
+  else {
+    failedToLoad = true;
+    Astro.response.status = error ? 503 : 404;
+  }
+}
+
+let values: FormData | undefined;
+let issue = '';
+if (!failedToLoad && Astro.request.method === 'POST') {
+  try {
+    values = await Astro.request.formData();
+  } catch {
+    Astro.response.status = 400;
+    issue = 'Não foi possível ler o formulário. Selecione uma foto de até 8 MB e tente novamente.';
+  }
+  if (values) {
+    try {
+      await saveProduct(client, values, product);
+      return Astro.redirect(`/admin?salvo=${editing ? 'edicao' : 'novo'}`, 303);
+    } catch (error) {
+      Astro.response.status = 400;
+      issue = error instanceof ProductInputError ? error.message : 'Não foi possível salvar o produto. Tente novamente.';
+      if (values.get('picture') instanceof File && (values.get('picture') as File).size) issue += ' Selecione a foto novamente ao reenviar.';
+    }
+  }
+}
+
+const title = editing ? 'Editar produto' : 'Novo produto';
+const field = (name: string, initial: string | null = null) => String(values?.get(name) ?? initial ?? '');
+const stream = (product?.stream ?? field('stream')) === 'armazem' ? 'armazem' : 'locacao';
+const equipmentGroup = field('equipment-group', product?.stream === 'locacao' ? product.group_slug : null);
+const warehouseGroup = field('warehouse-group', product?.stream === 'armazem' ? product.group_slug : null);
+const bundledImage = product?.stream === 'locacao'
+  ? getEquipmentItemImage(toEquipment(product))?.src.src
+  : product?.stream === 'armazem' ? getWarehouseItemImage(product.slug)?.src : undefined;
+const preview = product ? productImageUrl(product.image_path) ?? bundledImage : undefined;
+---
+
+<AdminLayout title={title} signedIn>
+  <section class="container admin-wrap admin-wrap--form">
+    <a class="admin-back" href="/admin">← Voltar aos produtos</a>
+    <div class="admin-heading">
+      <div>
+        <h1>{title}</h1>
+        {product && <p>{product.name}</p>}
+      </div>
+    </div>
+
+    {failedToLoad ? <p class="admin-notice" role="alert">{Astro.response.status === 404 ? 'Produto não encontrado.' : 'Não foi possível consultar o produto agora.'}</p> : (
+      <>
+        {issue && <p class="admin-notice" role="alert">{issue}</p>}
+        <form method="post" enctype="multipart/form-data" data-product-form data-current-stream={stream}>
+          {product && <input type="hidden" name="revision" value={field('revision', product.revision)} />}
+          <div class="product-layout">
+            <div class="admin-panel admin-panel--pad product-fields">
+              <h2>Dados do produto</h2>
+              <div class="product-grid">
+                {product ? <div class="admin-field">Tipo de produto <strong>{STREAM_LABEL[product.stream]}</strong></div> : (
+                  <label class="admin-field">Tipo de produto
+                    <select name="stream" data-product-stream required>
+                      <option value="locacao" selected={stream === 'locacao'}>Locação</option>
+                      <option value="armazem" selected={stream === 'armazem'}>Armazém</option>
+                    </select>
+                  </label>
+                )}
+                <label class="admin-field">Código
+                  <input name="code" value={field('code', product?.code)} placeholder="Ex. LOC-102" maxlength="32" required />
+                </label>
+                <label class="admin-field product-wide">Nome do produto
+                  <input name="name" value={field('name', product?.name)} placeholder="Ex. Betoneira Compacta 150 Litros" maxlength="160" required />
+                </label>
+                <label class="admin-field product-wide">Descrição e aplicação
+                  <textarea name="application" maxlength="1000" required>{field('application', product?.application)}</textarea>
+                </label>
+              </div>
+
+              {(!editing || stream === 'locacao') && <fieldset data-fields="locacao" class="product-specs">
+                <legend>Ficha técnica de locação</legend>
+                <div class="product-grid">
+                  <label class="admin-field">Linha de equipamentos
+                    <select name="equipment-group" data-when-active-required>
+                      <option value="">Selecione a linha</option>
+                      {EQUIPMENT_CATEGORIES.map((entry) => <option value={entry.slug} selected={equipmentGroup === entry.slug}>{entry.title}</option>)}
+                    </select>
+                  </label>
+                  <label class="admin-field">Ciclo sugerido
+                    <select name="rental_period">
+                      {Object.entries(RENTAL_PERIOD_LABELS).map(([key, label]) => <option value={key} selected={field('rental_period', product?.rental_period ?? 'diaria') === key}>{label}</option>)}
+                    </select>
+                  </label>
+                  <label class="admin-field">Filtro de alimentação
+                    <select name="power_type">
+                      <option value="">Não informado</option>
+                      {Object.entries(POWER_OPTIONS).map(([key, label]) => <option value={key} selected={field('power_type', product?.power_type) === key}>{label}</option>)}
+                    </select>
+                  </label>
+                  <label class="admin-field">Alimentação exibida
+                    <input name="power_label" value={field('power_label', product?.power_label)} placeholder="Ex. 220 V monofásica" maxlength="160" />
+                  </label>
+                  <label class="admin-field">Capacidade ou potência
+                    <input name="capacity_or_power" value={field('capacity_or_power', product?.capacity_or_power)} placeholder="Ex. 150 L · 0,5 CV" maxlength="160" />
+                  </label>
+                  <label class="admin-field">Operação
+                    <input name="weight_or_reach" value={field('weight_or_reach', product?.weight_or_reach)} placeholder="Ex. Passa em portas de 70 cm" maxlength="160" />
+                  </label>
+                </div>
+              </fieldset>}
+
+              {(!editing || stream === 'armazem') && <fieldset data-fields="armazem" class="product-specs">
+                <legend>Ficha técnica do armazém</legend>
+                <div class="product-grid">
+                  <label class="admin-field">Corredor do armazém
+                    <select name="warehouse-group" data-when-active-required>
+                      <option value="">Selecione o corredor</option>
+                      {WAREHOUSE_DEPARTMENTS.map((entry) => <option value={entry.slug} selected={warehouseGroup === entry.slug}>{entry.title}</option>)}
+                    </select>
+                  </label>
+                  <label class="admin-field">Unidade de venda
+                    <input name="unit_label" value={field('unit_label', product?.unit_label)} placeholder="Ex. unid., par ou caixa de 10" maxlength="72" data-when-active-required />
+                  </label>
+                  <label class="admin-field product-wide">Especificação
+                    <input name="spec_label" value={field('spec_label', product?.spec_label)} placeholder="Ex. Disco diamantado de 110 mm" maxlength="240" data-when-active-required />
+                  </label>
+                </div>
+              </fieldset>}
+            </div>
+
+            <div class="admin-panel admin-panel--pad picture-panel">
+              <h2>Foto do produto</h2>
+              <div class="product-preview">
+                <img src={preview} alt="Prévia da foto do produto" data-picture-preview hidden={!preview} />
+                <div data-picture-placeholder hidden={Boolean(preview)}><Icon name="package" size={28} /><span>Nenhuma foto selecionada</span></div>
+              </div>
+              <label class="admin-field">{editing ? 'Substituir foto' : 'Selecionar foto'}
+                <input name="picture" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="picture-help" required={!editing} />
+              </label>
+              <p class="admin-help" id="picture-help">JPG, PNG ou WebP, até 8 MB.</p>
+            </div>
+          </div>
+
+          <div class="admin-actions product-actions">
+            <a class="admin-button admin-button--secondary" href="/admin">Cancelar</a>
+            <button class="admin-button admin-button--primary" type="submit" data-save-product>{editing ? 'Salvar alterações' : 'Publicar produto'}</button>
+          </div>
+        </form>
+      </>
+    )}
+  </section>
+</AdminLayout>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-product-form]');
+  const stream = form?.querySelector<HTMLSelectElement>('[data-product-stream]');
+  const file = form?.querySelector<HTMLInputElement>('input[type=file]');
+  const picture = form?.querySelector<HTMLImageElement>('[data-picture-preview]');
+  const placeholder = form?.querySelector<HTMLElement>('[data-picture-placeholder]');
+  const submit = form?.querySelector<HTMLButtonElement>('[data-save-product]');
+  const savedPicture = picture?.getAttribute('src');
+  let objectUrl: string | undefined;
+
+  function updateFields() {
+    const selected = stream?.value ?? form?.dataset.currentStream;
+    form?.querySelectorAll<HTMLFieldSetElement>('[data-fields]').forEach((group) => {
+      const active = group.dataset.fields === selected;
+      group.hidden = group.disabled = !active;
+      group.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-when-active-required]')
+        .forEach((element) => { element.required = active; });
+    });
+  }
+
+  stream?.addEventListener('change', updateFields);
+  updateFields();
+
+  file?.addEventListener('change', () => {
+    if (!picture || !placeholder) return;
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    const selected = file.files?.[0];
+    objectUrl = selected ? URL.createObjectURL(selected) : undefined;
+    const url = objectUrl ?? savedPicture;
+    if (url) picture.src = url;
+    else picture.removeAttribute('src');
+    picture.hidden = !url;
+    placeholder.hidden = Boolean(url);
+  });
+
+  form?.addEventListener('submit', () => {
+    if (submit) { submit.disabled = true; submit.textContent = 'Salvando…'; }
+  });
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted && submit) {
+      submit.disabled = false;
+      submit.textContent = form?.querySelector('[name="revision"]') ? 'Salvar alterações' : 'Publicar produto';
+    }
+  });
+</script>
+
+<style>
+  .product-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, .48fr); gap: 1rem; align-items: start; }
+  .product-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .product-wide { grid-column: 1 / -1; }
+  .product-specs { min-inline-size: 0; margin: 1.5rem 0 0; padding: .75rem 0 0; border: 0; border-top: 1px solid var(--color-line); }
+  .product-specs legend { padding-right: .7rem; margin-bottom: 0; }
+  .product-preview { display: grid; place-items: center; aspect-ratio: 3 / 2; margin-bottom: 1rem; overflow: hidden; border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-paper); }
+  .product-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .product-preview div { display: grid; place-items: center; gap: .5rem; padding: .5rem; color: var(--color-ink-muted); font-size: .75rem; text-align: center; }
+  .picture-panel input { font-size: .75rem; }
+  .picture-panel .admin-help { margin: .45rem 0 0; }
+  .product-actions { justify-content: flex-end; margin-top: 1rem; }
+  .product-actions button[disabled] { opacity: .65; cursor: wait; }
+  @media (max-width: 730px) { .product-layout { grid-template-columns: 1fr; } }
+  @media (max-width: 460px) { .product-grid { grid-template-columns: 1fr; } }
+</style>

@@ -1,6 +1,8 @@
 ---
+import { Image } from 'astro:assets';
 import Icon from '@/components/ui/Icon.astro';
-import { RENTAL_PERIOD_LABELS } from '@/lib/data/equipment';
+import { RENTAL_PERIOD_LABELS, getEquipmentQuoteSpec } from '@/lib/data/equipment';
+import { getEquipmentItemImage } from '@/lib/data/media';
 import type { EquipmentItem } from '@/lib/types/catalog';
 
 interface Props {
@@ -9,6 +11,12 @@ interface Props {
 }
 
 const { item, categoryTitle } = Astro.props;
+const productImage = item.imageUrl ? undefined : getEquipmentItemImage(item);
+const specs = [
+  { label: 'Alimentação', value: item.powerLabel },
+  { label: 'Capacidade', value: item.capacityOrPower },
+  { label: 'Operação', value: item.weightOrReach },
+].filter(({ value }) => value);
 
 const quotePayload = JSON.stringify({
   id: item.id,
@@ -16,13 +24,33 @@ const quotePayload = JSON.stringify({
   code: item.code,
   name: item.name,
   categoryLabel: categoryTitle,
-  specLabel: `${item.powerLabel} · ${item.capacityOrPower}`,
+  specLabel: getEquipmentQuoteSpec(item),
   unitLabel: 'unid.',
   rentalPeriod: item.defaultPeriod,
 });
 ---
 
 <article class="eq-card" data-eq-card data-category={item.categorySlug} data-power={item.powerType}>
+  {
+    item.imageUrl ? (
+      <div class="eq-media">
+        <img src={item.imageUrl} alt={item.name} loading="lazy" decoding="async" />
+      </div>
+    ) : productImage && (
+      <div class="eq-media">
+        <Image
+          src={productImage.src}
+          widths={[360, 560, 760]}
+          sizes="(max-width: 640px) 100vw, (max-width: 1020px) 48vw, 380px"
+          alt={productImage.alt}
+          loading="lazy"
+          decoding="async"
+        />
+        {productImage.isCategoryImage && <span class="eq-media-label">Imagem da linha</span>}
+      </div>
+    )
+  }
+
   <div class="eq-card-head">
     <h3>{item.name}</h3>
     <div class="eq-card-badges">
@@ -33,20 +61,18 @@ const quotePayload = JSON.stringify({
 
   <p class="eq-app">{item.application}</p>
 
-  <dl class="eq-specs">
-    <div>
-      <dt>Alimentação</dt>
-      <dd>{item.powerLabel}</dd>
-    </div>
-    <div>
-      <dt>Capacidade</dt>
-      <dd class="tabular">{item.capacityOrPower}</dd>
-    </div>
-    <div>
-      <dt>Operação</dt>
-      <dd>{item.weightOrReach}</dd>
-    </div>
-  </dl>
+  {
+    specs.length > 0 && (
+      <dl class="eq-specs">
+        {specs.map(({ label, value }) => (
+          <div>
+            <dt>{label}</dt>
+            <dd class="tabular">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    )
+  }
 
   <div class="eq-card-actions">
     <span class="eq-period-note">
@@ -58,7 +84,7 @@ const quotePayload = JSON.stringify({
       data-add-quote-item={quotePayload}
     >
       <Icon name="plus" size={16} />
-      <span>Adicionar ao romaneio</span>
+      <span>Adicionar ao orçamento</span>
     </button>
   </div>
 </article>
@@ -72,7 +98,49 @@ const quotePayload = JSON.stringify({
     background: var(--color-white);
     border: 1px solid var(--color-line);
     border-radius: var(--radius-md);
+    overflow: hidden;
     transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  }
+
+  .eq-media {
+    position: relative;
+    margin: -20px -20px 2px;
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+    background: var(--color-paper-alt);
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .eq-media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 420ms var(--ease-out);
+  }
+
+  .eq-media-label {
+    position: absolute;
+    inset: auto 8px 8px auto;
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+    background: var(--color-carbon);
+    color: var(--color-white);
+    font-size: 0.75rem;
+  }
+
+  .eq-card:hover .eq-media img {
+    transform: scale(1.03);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .eq-media img {
+      transition: none;
+    }
+
+    .eq-card:hover .eq-media img {
+      transform: none;
+    }
   }
 
   .eq-card[hidden] {

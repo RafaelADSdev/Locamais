@@ -33,7 +33,7 @@ const pillars = [
     </g>
   </svg>
   <div class="container about-grid">
-    <div class="about-copy">
+    <div class="about-copy" data-scroll-reveal>
       <h2 id="about-title">Frota mantida em dia para manter a produtividade da sua obra.</h2>
       <p>
         Sediada na {COMPANY.streetAddress}, no {COMPANY.neighborhood}, a {COMPANY.brandName} atende
@@ -52,7 +52,7 @@ const pillars = [
       </div>
     </div>
 
-    <div class="about-pillars">
+    <div class="about-pillars" data-scroll-reveal="follow">
       {
         pillars.map((pillar) => (
           <article class="pillar-item">

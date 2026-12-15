@@ -1,0 +1,53 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { adminClient, getCatalogAdmin } from '@/lib/catalog/admin-session';
+
+export const prerender = false;
+
+const client = adminClient(Astro);
+if (await getCatalogAdmin(client)) return Astro.redirect('/admin', 303);
+
+let message = '';
+let email = '';
+if (!client) {
+  Astro.response.status = 503;
+  message = 'O painel está temporariamente indisponível.';
+} else if (Astro.request.method === 'POST') {
+  try {
+    const form = await Astro.request.formData();
+    email = String(form.get('email') ?? '').trim();
+    const password = String(form.get('password') ?? '');
+    if (email && email.length <= 254 && password && password.length <= 1024) {
+      const { error } = await client.auth.signInWithPassword({ email, password });
+      if (!error) {
+        if (await getCatalogAdmin(client)) return Astro.redirect('/admin', 303);
+        await client.auth.signOut({ scope: 'local' });
+      }
+      if (error?.status === 429) message = 'Muitas tentativas. Aguarde alguns minutos e tente novamente.';
+    }
+    message ||= 'Confira o e-mail e a senha de uma conta administrativa.';
+  } catch {
+    message = 'Não foi possível entrar agora. Tente novamente.';
+  }
+  Astro.response.status = 400;
+}
+---
+
+<AdminLayout title="Entrar">
+  <div class="admin-login">
+    <article class="admin-panel admin-panel--pad" aria-labelledby="login-title">
+      <h1 id="login-title">Acesso administrativo</h1>
+      <p>Entre para gerenciar os produtos de locação e armazém.</p>
+      {message && <p class="admin-notice" role="alert">{message}</p>}
+      <form method="post" action="/admin/login">
+        <label class="admin-field">E-mail
+          <input name="email" type="email" value={email} autocomplete="username" maxlength="254" required />
+        </label>
+        <label class="admin-field">Senha
+          <input name="password" type="password" autocomplete="current-password" maxlength="1024" required />
+        </label>
+        <button class="admin-button admin-button--primary" type="submit" disabled={!client}>Entrar</button>
+      </form>
+    </article>
+  </div>
+</AdminLayout>

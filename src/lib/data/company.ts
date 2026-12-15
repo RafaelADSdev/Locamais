@@ -8,6 +8,8 @@ export interface LogisticsZone {
   name: string;
   badge: string;
   dispatchNote: string;
+  /** Ponto de referência da zona no mapa de cobertura: [latitude, longitude]. */
+  coords: [number, number];
   isHeadquarters?: boolean;
 }
 
@@ -24,6 +26,8 @@ export const COMPANY = {
   streetAddress: 'Rua Petronila Botelho, 143',
   postalCode: '52120-322',
   fullAddress: 'Rua Petronila Botelho, 143, Arruda, Recife - PE, CEP 52120-322',
+  addressReference: 'Por trás do campo do Santa Cruz',
+  geo: { lat: -8.0274847, lng: -34.8898501 },
   mapsQueryUrl:
     'https://www.google.com/maps/search/?api=1&query=Rua+Petronila+Botelho,+143,+Arruda,+Recife+-+PE,+52120-322',
   whatsappDisplay: '(81) 98478-7343',
@@ -31,6 +35,7 @@ export const COMPANY = {
   phoneDisplay: '(81) 98635-3428',
   phoneHref: 'tel:+5581986353428',
   whatsappHref: 'tel:+5581984787343',
+  email: 'locamais@hotmail.com',
   instagramHandle: '@locamais_recife',
   instagramUrl: 'https://www.instagram.com/locamais_recife/',
   serviceHours: [
@@ -46,6 +51,7 @@ export const LOGISTICS_ZONES: LogisticsZone[] = [
     name: 'Recife Norte, Arruda e Centro',
     badge: 'Sede Arruda',
     dispatchNote: 'Retirada imediata no balcão da Rua Petronila Botelho ou despacho expresso no mesmo turno.',
+    coords: [COMPANY.geo.lat, COMPANY.geo.lng],
     isHeadquarters: true,
   },
   {
@@ -53,24 +59,28 @@ export const LOGISTICS_ZONES: LogisticsZone[] = [
     name: 'Recife Sul e Zona Oeste',
     badge: 'Rota Recife',
     dispatchNote: 'Boa Viagem, Imbiribeira, Afogados, Várzea e Caxangá com entrega programada para o canteiro.',
+    coords: [-8.095, -34.915],
   },
   {
     id: 'olinda-paulista',
     name: 'Olinda, Paulista e Igarassu',
     badge: 'Litoral Norte',
     dispatchNote: 'Rotas contínuas pelo corredor norte para obras prediais, galpões e reformas residenciais.',
+    coords: [-7.935, -34.875],
   },
   {
     id: 'jaboatao-camaragibe',
     name: 'Jaboatão, Camaragibe e São Lourenço',
     badge: 'Eixo Oeste-Sul',
     dispatchNote: 'Atendimento a condomínios, infraestrutura urbana e empreendimentos em expansão.',
+    coords: [-8.05, -35.0],
   },
   {
     id: 'cabo-suape',
     name: 'Cabo de Santo Agostinho e Suape',
     badge: 'Polo Industrial',
     dispatchNote: 'Mobilização programada de maquinário pesado e reposição de EPIs para plantas e galpões.',
+    coords: [-8.33, -34.995],
   },
 ];
 

@@ -2,48 +2,78 @@
 import ButtonLink from '@/components/ui/ButtonLink.astro';
 import Icon from '@/components/ui/Icon.astro';
 import { COMPANY, LOGISTICS_ZONES } from '@/lib/data/company';
+
+const mapZones = LOGISTICS_ZONES.map(({ id, name, badge, coords, isHeadquarters }) => ({
+  id,
+  name,
+  badge,
+  coords,
+  isHeadquarters: Boolean(isHeadquarters),
+}));
 ---
 
 <section class="section section--white" id="cobertura" aria-labelledby="coverage-title">
   <div class="container coverage-grid">
     <div class="coverage-info">
-      <h2 id="coverage-title">Logística própria no Recife e Região Metropolitana.</h2>
+      <h2 id="coverage-title" data-scroll-reveal>Logística própria no Recife e Região Metropolitana.</h2>
       <p>
         Retire direto no balcão do Arruda para emergências imediatas ou agende entrega e coleta
         programadas no seu canteiro em toda a Grande Recife.
       </p>
 
-      <div class="hq-card">
-        <div class="hq-row">
-          <Icon name="map-pin" size={20} />
-          <div>
-            <h3>Unidade e Pátio de Expedição</h3>
-            <p>{COMPANY.fullAddress}</p>
+      <figure class="coverage-map" data-coverage-map>
+        <div class="map-stage">
+          <div
+            class="map-canvas"
+            data-map-canvas
+            data-zones={JSON.stringify(mapZones)}
+            role="region"
+            aria-label="Mapa da sede no Arruda e das zonas de entrega na Grande Recife"
+          >
+          </div>
+          <div class="map-placeholder" role="status">
+            <Icon name="map-pin" size={22} />
+            <span data-map-status>Consulte a cobertura na lista de zonas.</span>
           </div>
         </div>
-        <div class="hq-row">
-          <Icon name="clock" size={20} />
-          <div>
-            <h3>Horário de Balcão e Retiradas</h3>
-            <p>
-              {COMPANY.serviceHours[0].label}: {COMPANY.serviceHours[0].value} ·{' '}
-              {COMPANY.serviceHours[1].label}: {COMPANY.serviceHours[1].value}
-            </p>
+
+        <figcaption class="hq-card">
+          <div class="hq-row">
+            <Icon name="map-pin" size={20} />
+            <div>
+              <h3>Unidade e Pátio de Expedição</h3>
+              <p>{COMPANY.fullAddress}</p>
+              <p>{COMPANY.addressReference}</p>
+            </div>
           </div>
-        </div>
-      </div>
+          <div class="hq-row">
+            <Icon name="clock" size={20} />
+            <div>
+              <h3>Horário de Balcão e Retiradas</h3>
+              <p>
+                {COMPANY.serviceHours[0].label}: {COMPANY.serviceHours[0].value} ·{' '}
+                {COMPANY.serviceHours[1].label}: {COMPANY.serviceHours[1].value}
+              </p>
+            </div>
+          </div>
+        </figcaption>
+      </figure>
 
       <div class="coverage-actions">
         <ButtonLink href="/contato" variant="secondary" icon="arrow-right">
           Ver endereço e canais de atendimento
         </ButtonLink>
+        <a class="route-link" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(COMPANY.fullAddress)}`} target="_blank" rel="noopener noreferrer">
+          Traçar rota no Google Maps
+          <Icon name="arrow-up-right" size={16} />
+        </a>
       </div>
     </div>
 
-    <ul class="zones-list" aria-label="Zonas de entrega atendidas">
+    <ul class="zones-list" aria-label="Zonas de entrega atendidas" data-scroll-reveal="follow">
       {
         LOGISTICS_ZONES.map((zone) => (
-          <li class:list={['zone-card', zone.isHeadquarters && 'zone-card--hq']}>
+          <li class:list={['zone-card', zone.isHeadquarters && 'zone-card--hq']} data-zone-id={zone.id}>
             <div class="zone-head">
               <h3>{zone.name}</h3>
               <span
@@ -63,12 +93,346 @@ import { COMPANY, LOGISTICS_ZONES } from '@/lib/data/company';
   </div>
 </section>
 
+<script>
+  import type * as Leaflet from 'leaflet';
+
+  interface MapZone {
+    id: string;
+    name: string;
+    badge: string;
+    coords: [number, number];
+    isHeadquarters: boolean;
+  }
+
+  /** Zonas cujo rótulo fica à esquerda do ponto, para não colidir com a sede. */
+  const LEFT_LABEL_ZONES = new Set(['jaboatao-camaragibe']);
+
+  async function mountCoverageMap(figure: HTMLElement, canvas: HTMLElement, status: HTMLElement) {
+    const zones: MapZone[] = JSON.parse(canvas.dataset.zones ?? '[]');
+    const hq = zones.find((zone) => zone.isHeadquarters);
+    if (!hq) return;
+
+    const [leafletModule] = await Promise.all([
+      import('leaflet'),
+      import('leaflet/dist/leaflet.css'),
+    ]);
+    const L: typeof Leaflet = (leafletModule as { default?: typeof Leaflet }).default ?? leafletModule;
+
+    const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
+    const map = L.map(canvas, {
+      zoomControl: false,
+      scrollWheelZoom: false,
+      dragging: !coarsePointer,
+      zoomSnap: 0.25,
+      maxZoom: 19,
+    });
+
+    map.attributionControl.setPrefix(false);
+    L.control.zoom({ position: 'bottomleft', zoomInTitle: 'Aproximar', zoomOutTitle: 'Afastar' }).addTo(map);
+    const bounds = L.latLngBounds(zones.map((zone) => zone.coords));
+    map.fitBounds(bounds, { padding: [Math.min(120, canvas.clientWidth / 4), 34] });
+
+    const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    });
+    tiles.on('tileload', () => {
+      figure.dataset.ready = 'true';
+    });
+    tiles.on('load', () => {
+      if (!figure.dataset.ready) status.textContent = 'Mapa indisponível no momento.';
+    });
+    tiles.addTo(map);
+
+    const pins = new Map<string, HTMLElement>();
+    const cards = new Map<string, HTMLElement>();
+
+    document.querySelectorAll<HTMLElement>('[data-zone-id]').forEach((card) => {
+      if (card.dataset.zoneId) cards.set(card.dataset.zoneId, card);
+    });
+
+    const setActive = (zoneId: string | null) => {
+      pins.forEach((pin, id) => pin.classList.toggle('is-active', id === zoneId));
+      cards.forEach((card, id) => card.classList.toggle('is-active', id === zoneId));
+    };
+
+    // Sede por último para ficar acima das demais camadas de marcador.
+    [...zones]
+      .sort((a, b) => Number(a.isHeadquarters) - Number(b.isHeadquarters))
+      .forEach((zone) => {
+        const side = LEFT_LABEL_ZONES.has(zone.id) ? 'left' : 'right';
+        const content = document.createElement('span');
+        const dot = document.createElement('span');
+        dot.className = 'zone-pin__dot';
+        const label = document.createElement('span');
+        label.className = 'zone-pin__label';
+        label.textContent = zone.badge;
+        content.append(dot, label);
+        const icon = L.divIcon({
+          className: `zone-pin zone-pin--${side}${zone.isHeadquarters ? ' zone-pin--hq' : ''}`,
+          html: content,
+          iconSize: [32, 32],
+          iconAnchor: [16, 16],
+        });
+
+        const marker = L.marker(zone.coords, {
+          icon,
+          title: zone.name,
+          keyboard: true,
+          riseOnHover: true,
+          zIndexOffset: zone.isHeadquarters ? 1000 : 0,
+        }).addTo(map);
+
+        const element = marker.getElement();
+        if (!element) return;
+        element.setAttribute('aria-label', `${zone.name} (${zone.badge})`);
+        pins.set(zone.id, element);
+
+        const activate = () => setActive(zone.id);
+        const popup = document.createElement('strong');
+        popup.textContent = zone.isHeadquarters ? 'Locamais · Unidade do Arruda' : zone.name;
+        marker.bindPopup(popup, { offset: [0, -8], maxWidth: 180 });
+        element.addEventListener('keydown', (event) => {
+          if (event.key !== 'Enter' && event.key !== ' ') return;
+          event.preventDefault();
+          marker.togglePopup();
+        });
+        marker.on('popupopen', () => {
+          marker.getPopup()?.getElement()
+            ?.querySelector('.leaflet-popup-close-button')
+            ?.setAttribute('aria-label', 'Fechar informações');
+          activate();
+        });
+        marker.on('popupclose', () => setActive(null));
+        const clearHighlight = () => {
+          if (!marker.isPopupOpen()) setActive(null);
+        };
+        marker.on('mouseover', activate);
+        marker.on('mouseout', clearHighlight);
+        element.addEventListener('focus', activate);
+        element.addEventListener('blur', clearHighlight);
+      });
+
+    cards.forEach((card, id) => {
+      card.addEventListener('mouseenter', () => setActive(id));
+      card.addEventListener('mouseleave', () => setActive(null));
+    });
+  }
+
+  const figure = document.querySelector<HTMLElement>('[data-coverage-map]');
+  const canvas = figure?.querySelector<HTMLElement>('[data-map-canvas]');
+  const status = figure?.querySelector<HTMLElement>('[data-map-status]');
+
+  if (figure && canvas && status) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        status.textContent = 'Carregando mapa de cobertura…';
+        mountCoverageMap(figure, canvas, status).catch(() => {
+          status.textContent = 'Mapa indisponível no momento.';
+        });
+      },
+      { rootMargin: '0px' },
+    );
+    observer.observe(canvas);
+  }
+</script>
+
 <style>
   .coverage-grid {
     display: grid;
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
     gap: clamp(28px, 4.5vw, 56px);
-    align-items: start;
+    align-items: stretch;
+  }
+
+  .coverage-info {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ---------- Mapa ---------- */
+
+  .coverage-map {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--color-paper);
+  }
+
+  .map-stage {
+    position: relative;
+    flex: 1;
+    min-height: 320px;
+    background: var(--color-paper-alt);
+    isolation: isolate;
+    container-type: inline-size;
+  }
+
+  .map-canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: transparent;
+    font: inherit;
+    visibility: hidden;
+  }
+
+  .map-placeholder {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 8px;
+    color: var(--color-ink-muted);
+    font-size: 0.84rem;
+    font-weight: 600;
+    background-image:
+      linear-gradient(var(--color-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--color-line) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  .map-placeholder :global(.lm-icon) {
+    color: var(--color-red-ink);
+  }
+
+  .coverage-map[data-ready] .map-placeholder {
+    display: none;
+  }
+
+  .coverage-map[data-ready] .map-canvas {
+    visibility: visible;
+  }
+
+  /* Leaflet: controles e atribuição no vocabulário da marca */
+  .map-canvas :global(.leaflet-control-zoom) {
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-sm);
+    box-shadow: none;
+    overflow: hidden;
+  }
+
+  .map-canvas :global(.leaflet-control-zoom a) {
+    width: 40px;
+    height: 40px;
+    line-height: 40px;
+    color: var(--color-carbon);
+    font-weight: 700;
+    border-radius: 0;
+  }
+
+  .map-canvas :global(.leaflet-control-zoom a:hover) {
+    background: var(--color-carbon);
+    color: var(--color-white);
+  }
+
+  .map-canvas :global(.leaflet-control-attribution) {
+    font-size: 0.62rem;
+    background: rgba(255, 255, 255, 0.82);
+    color: var(--color-ink-muted);
+  }
+
+  .map-canvas :global(.leaflet-control-attribution a) {
+    color: var(--color-ink-muted);
+  }
+
+  .map-canvas :global(.zone-pin) {
+    background: none;
+    border: 0;
+    outline-offset: 4px;
+  }
+
+  .map-canvas :global(.zone-pin__dot) {
+    position: absolute;
+    inset: 9px;
+    background: var(--color-carbon);
+    border: 2px solid var(--color-white);
+    border-radius: var(--radius-xs);
+    box-shadow: 0 1px 3px rgba(16, 16, 18, 0.35);
+    transition: background-color 0.2s ease-out;
+  }
+
+  .map-canvas :global(.zone-pin__label) {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 3px 7px;
+    white-space: nowrap;
+    font-size: 0.66rem;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-carbon);
+    background: var(--color-white);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-xs);
+    transition:
+      background-color 0.2s ease-out,
+      color 0.2s ease-out,
+      border-color 0.2s ease-out;
+  }
+
+  .map-canvas :global(.zone-pin--right .zone-pin__label) {
+    left: calc(50% + 14px);
+  }
+
+  .map-canvas :global(.zone-pin--left .zone-pin__label) {
+    right: calc(50% + 14px);
+  }
+
+  .map-canvas :global(.zone-pin.is-active .zone-pin__dot) {
+    background: var(--color-red);
+  }
+
+  .map-canvas :global(.zone-pin.is-active .zone-pin__label) {
+    background: var(--color-carbon);
+    border-color: var(--color-carbon);
+    color: var(--color-white);
+  }
+
+  .map-canvas :global(.zone-pin--hq .zone-pin__dot) {
+    inset: 5px;
+    background: var(--color-red);
+    border-width: 3px;
+    border-radius: 50%;
+  }
+
+  .map-canvas :global(.zone-pin--hq .zone-pin__label) {
+    left: calc(50% + 18px);
+    background: var(--color-red);
+    border-color: var(--color-red);
+    color: var(--color-white);
+  }
+
+  .map-canvas :global(.zone-pin--hq.is-active .zone-pin__label) {
+    background: var(--color-carbon);
+    border-color: var(--color-carbon);
+  }
+
+  @container (max-width: 400px) {
+    .map-canvas :global(.zone-pin:not(.zone-pin--hq) .zone-pin__label) {
+      display: none;
+    }
+
+    .map-canvas :global(.zone-pin--hq .zone-pin__label) {
+      top: auto;
+      bottom: calc(50% + 14px);
+      left: 50%;
+      transform: translateX(-50%);
+    }
+  }
+
+  .coverage-map .hq-card {
+    border: 0;
+    border-top: 1px solid var(--color-line);
+    border-radius: 0;
   }
 
   .coverage-info h2 {
@@ -114,7 +478,29 @@ import { COMPANY, LOGISTICS_ZONES } from '@/lib/data/company';
   }
 
   .coverage-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
     margin-top: 20px;
+  }
+
+  .route-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: var(--color-red-ink);
+    text-decoration: none;
+    transition: color 0.2s ease-out;
+  }
+
+  .route-link:hover {
+    color: var(--color-carbon);
+    text-decoration: underline;
+    text-underline-offset: 4px;
   }
 
   .zones-list {
@@ -130,6 +516,11 @@ import { COMPANY, LOGISTICS_ZONES } from '@/lib/data/company';
     border-radius: var(--radius-md);
     border: 1px solid var(--color-line);
     background: var(--color-paper);
+    transition: border-color 0.2s ease-out;
+  }
+
+  .zone-card.is-active:not(.zone-card--hq) {
+    border-color: var(--color-carbon);
   }
 
   .zone-card--hq {
@@ -168,6 +559,10 @@ import { COMPANY, LOGISTICS_ZONES } from '@/lib/data/company';
   @media (max-width: 900px) {
     .coverage-grid {
       grid-template-columns: 1fr;
+    }
+
+    .map-stage {
+      min-height: 340px;
     }
   }
 </style>

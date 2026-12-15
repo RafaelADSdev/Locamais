@@ -59,7 +59,7 @@ const quickWhatsAppUrl = buildWhatsAppDirectUrl(
         aria-label="Abrir lista de orçamento"
       >
         <Icon name="clipboard" size={18} />
-        <span class="manifest-trigger-label">Romaneio</span>
+        <span class="manifest-trigger-label">Orçamento</span>
         <span class="manifest-count tabular" data-quote-count>0</span>
       </button>
 
@@ -89,7 +89,7 @@ const quickWhatsAppUrl = buildWhatsAppDirectUrl(
 </header>
 
 <script>
-  const toggleBtn = document.querySelector('[data-menu-toggle]');
+  const toggleBtn = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
   const nav = document.querySelector('[data-main-nav]');
   const openIcon = document.querySelector('[data-menu-open-icon]');
   const closeIcon = document.querySelector('[data-menu-close-icon]');
@@ -103,11 +103,12 @@ const quickWhatsAppUrl = buildWhatsAppDirectUrl(
     closeIcon?.setAttribute('hidden', '');
   }
 
-  toggleBtn?.addEventListener('click', () => {
+  toggleBtn?.addEventListener('click', (event) => {
     if (!(toggleBtn instanceof HTMLButtonElement) || !(nav instanceof HTMLElement)) return;
     const isExpanded = toggleBtn.getAttribute('aria-expanded') === 'true';
     const next = !isExpanded;
     toggleBtn.setAttribute('aria-expanded', String(next));
+    nav.toggleAttribute('data-pointer-motion', event.detail > 0);
     nav.classList.toggle('is-open', next);
     document.body.classList.toggle('nav-open', next);
     if (next) {
@@ -124,7 +125,10 @@ const quickWhatsAppUrl = buildWhatsAppDirectUrl(
   });
 
   window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') closeMenu();
+    if (event.key !== 'Escape' || !nav?.classList.contains('is-open')) return;
+    const focusWasInMenu = nav.contains(document.activeElement);
+    closeMenu();
+    if (focusWasInMenu && toggleBtn instanceof HTMLButtonElement) toggleBtn.focus();
   });
 </script>
 
@@ -289,6 +293,17 @@ const quickWhatsAppUrl = buildWhatsAppDirectUrl(
       flex-direction: column;
       align-items: stretch;
       gap: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .main-nav.is-open[data-pointer-motion] ul {
+        animation: menu-links-enter 240ms var(--ease-out);
+      }
+
+      @keyframes menu-links-enter {
+        from { opacity: 0.5; transform: translateY(-8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
     }
 
     .main-nav a {

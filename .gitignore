@@ -8,6 +8,7 @@ tsconfig.tsbuildinfo
 # Environment & local overrides
 .env
 .env.*
+!.env.example
 *.local
 *.log
 *.bak

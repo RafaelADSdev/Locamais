@@ -3,15 +3,19 @@ import { Image } from 'astro:assets';
 import WarehouseItemCard from '@/components/catalogo/WarehouseItemCard.astro';
 import ButtonLink from '@/components/ui/ButtonLink.astro';
 import { WAREHOUSE_AISLE_IMAGE } from '@/lib/data/media';
-import { WAREHOUSE_DEPARTMENTS, WAREHOUSE_ITEMS } from '@/lib/data/warehouse';
+import { WAREHOUSE_DEPARTMENTS } from '@/lib/data/warehouse';
+import type { WarehouseItem } from '@/lib/types/catalog';
+
+interface Props { warehouse: WarehouseItem[] }
+const { warehouse } = Astro.props;
 
 const deptMap = new Map(WAREHOUSE_DEPARTMENTS.map((d) => [d.slug, d]));
-const featuredItems = WAREHOUSE_ITEMS.filter((item) => item.featuredOnHome).slice(0, 3);
+const featuredItems = warehouse.filter((item) => item.featuredOnHome).slice(0, 3);
 ---
 
 <section class="section section--paper" id="armazem" aria-labelledby="warehouse-title">
   <div class="container">
-    <div class="section-header">
+    <div class="section-header" data-scroll-reveal>
       <div>
         <h2 id="warehouse-title">Armazém completo junto à frota de locação.</h2>
         <div class="section-tag-row">
@@ -28,7 +32,7 @@ const featuredItems = WAREHOUSE_ITEMS.filter((item) => item.featuredOnHome).slic
     </div>
 
     <div class="warehouse-overview">
-      <div class="warehouse-photo">
+      <div class="warehouse-photo" data-scroll-reveal>
         <Image
           src={WAREHOUSE_AISLE_IMAGE}
           widths={[480, 840, 1200]}
@@ -38,7 +42,7 @@ const featuredItems = WAREHOUSE_ITEMS.filter((item) => item.featuredOnHome).slic
         />
       </div>
 
-      <div class="warehouse-corridors">
+      <div class="warehouse-corridors" data-scroll-reveal="follow">
         <ul class="corridor-list">
           {
             WAREHOUSE_DEPARTMENTS.map((dept) => (

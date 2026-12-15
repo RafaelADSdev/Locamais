@@ -1,0 +1,129 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+interface Props {
+  heading: string;
+  summary: string;
+  canonicalPath: string;
+  revisedOn: string;
+  topics: { id: string; label: string }[];
+}
+
+const { heading, summary, canonicalPath, revisedOn, topics } = Astro.props;
+const revisionDate = new Intl.DateTimeFormat('pt-BR', {
+  dateStyle: 'long',
+  timeZone: 'UTC',
+}).format(new Date(revisedOn));
+---
+
+<BaseLayout title={`${heading} | LocaMais`} description={summary} canonicalPath={canonicalPath}>
+  <header class="legal-hero">
+    <div class="container">
+      <h1>{heading}</h1>
+      <p>{summary}</p>
+      <p class="revision">Revisado em <time datetime={revisedOn}>{revisionDate}</time></p>
+    </div>
+  </header>
+
+  <div class="container legal-grid">
+    <nav class="legal-index" aria-labelledby="legal-index-title">
+      <h2 id="legal-index-title">Nesta página</h2>
+      <ul role="list">
+        {topics.map(({ id, label }) => <li><a href={`#${id}`}>{label}</a></li>)}
+      </ul>
+    </nav>
+
+    <article class="legal-document" aria-label={heading}>
+      <slot />
+    </article>
+  </div>
+</BaseLayout>
+
+<style>
+  .legal-hero {
+    padding-block: clamp(32px, 5vw, 64px);
+    background: var(--color-carbon);
+    color: var(--color-on-dark-muted);
+  }
+
+  .legal-hero h1 {
+    color: var(--color-white);
+  }
+
+  .revision {
+    font-size: 0.8125rem;
+  }
+
+  .legal-grid {
+    display: grid;
+    align-items: start;
+    gap: clamp(24px, 4vw, 48px);
+    padding-block: clamp(32px, 5vw, 64px);
+  }
+
+  .legal-index,
+  .legal-document {
+    min-width: 0;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-sm);
+    background: var(--color-white);
+  }
+
+  .legal-index {
+    padding: 16px;
+  }
+
+  .legal-index h2 {
+    margin: 0 0 8px;
+    font-size: 1.25rem;
+  }
+
+  .legal-index ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .legal-index li + li {
+    border-top: 1px solid var(--color-line);
+  }
+
+  .legal-index a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding-block: 5px;
+    color: var(--color-ink-muted);
+    font-size: 0.875rem;
+  }
+
+  .legal-document {
+    max-width: 78ch;
+    padding: clamp(18px, 4vw, 48px);
+    color: var(--color-ink-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .legal-document > :global(section + section) {
+    margin-top: 28px;
+    padding-top: 28px;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .legal-document :global(h2) {
+    margin: 0 0 12px;
+    font-size: clamp(1.4rem, 2.5vw, 1.85rem);
+    line-height: 1.15;
+  }
+
+  .legal-document :global(a),
+  .legal-index a:hover {
+    color: var(--color-red-ink);
+  }
+
+  @media (min-width: 768px) {
+    .legal-grid {
+      grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+    }
+  }
+</style>

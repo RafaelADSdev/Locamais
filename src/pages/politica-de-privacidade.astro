@@ -1,74 +1,73 @@
 ---
-import BaseLayout from '@/layouts/BaseLayout.astro';
+import LegalLayout from '@/layouts/LegalLayout.astro';
 import { COMPANY } from '@/lib/data/company';
+
+const topics = [
+  { id: 'dados-no-navegador', label: 'Dados salvos no navegador' },
+  { id: 'orcamento-e-contato', label: 'Orçamento e contato' },
+  { id: 'servicos-externos', label: 'Mapa e serviços externos' },
+  { id: 'direitos-e-contato', label: 'Seus direitos e contato' },
+];
 ---
 
-<BaseLayout
-  title="Política de Privacidade | LocaMais"
-  description="Como a LocaMais trata dados locais de navegação e informações compartilhadas via orçamento no WhatsApp."
+<LegalLayout
+  heading="Política de Privacidade"
+  summary="Veja quais dados ficam no seu navegador, o que é compartilhado ao abrir o WhatsApp e como falar com a LocaMais sobre seus dados pessoais."
   canonicalPath="/politica-de-privacidade"
+  revisedOn="2026-12-14"
+  topics={topics}
 >
-  <section class="legal-hero">
-    <div class="container">
-      <h1>Política de Privacidade</h1>
-      <p>Transparência sobre o funcionamento deste site e dos dados informados nas cotações.</p>
-    </div>
+  <section id="dados-no-navegador">
+    <h2>Dados salvos no navegador</h2>
+    <p>
+      O site da {COMPANY.fullName} usa o armazenamento local do navegador (<code>localStorage</code>)
+      para que você possa retomar seu orçamento. Ficam salvos os itens, as quantidades, os períodos
+      de locação e os dados que você preenche na página de orçamento, como nome, empresa ou documento
+      opcional, região da obra, modalidade de entrega e observações.
+    </p>
+    <p>
+      Esses dados podem continuar disponíveis em visitas futuras no mesmo navegador. Para apagar
+      todas as informações salvas do orçamento, limpe os dados deste site nas configurações do
+      navegador. Isso apaga a cópia local, enquanto as mensagens já enviadas permanecem no WhatsApp.
+    </p>
   </section>
 
-  <section class="section section--paper">
-    <div class="container legal-content">
-      <h2>1. Armazenamento local do romaneio</h2>
-      <p>
-        Os itens adicionados ao seu romaneio e os dados preenchidos na tela de orçamento ficam
-        salvos apenas no armazenamento local do seu navegador (`localStorage`) para que a lista não
-        se perca enquanto você navega entre páginas.
-      </p>
-
-      <h2>2. Envio voluntário pelo WhatsApp</h2>
-      <p>
-        Nenhuma informação é enviada a servidores terceiros automaticamente pelo site. O conteúdo
-        do romaneio só é compartilhado quando você decide clicar no botão de envio para o WhatsApp
-        comercial da {COMPANY.brandName} ({COMPANY.whatsappDisplay}).
-      </p>
-
-      <h2>3. Canal para dúvidas sobre dados cadastrais</h2>
-      <p>
-        Para atualizar ou solicitar exclusão de documentos cadastrais enviados em atendimentos
-        comerciais, entre em contato pelo telefone {COMPANY.phoneDisplay} ou presencialmente na{' '}
-        {COMPANY.fullAddress}.
-      </p>
-    </div>
+  <section id="orcamento-e-contato">
+    <h2>Orçamento e contato pelo WhatsApp</h2>
+    <p>
+      Os botões de orçamento e do formulário de contato abrem o WhatsApp com uma mensagem preenchida.
+      Para montar a mensagem, o link leva ao WhatsApp os dados que você preencheu e, no caso do
+      orçamento, os itens selecionados. Você pode revisar a mensagem antes de enviá-la à LocaMais.
+    </p>
+    <p>
+      Quando você envia a mensagem, a LocaMais usa as informações para responder à sua solicitação,
+      preparar a cotação e tratar do pedido. O WhatsApp informa como trata os dados do serviço na
+      <a href="https://www.whatsapp.com/legal/privacy-policy?lang=pt_br">Política de Privacidade do WhatsApp</a>.
+    </p>
   </section>
-</BaseLayout>
 
-<style>
-  .legal-hero {
-    background: var(--color-carbon);
-    color: var(--color-white);
-    padding-block: 42px;
-  }
+  <section id="servicos-externos">
+    <h2>Mapa e serviços externos</h2>
+    <p>
+      Ao carregar o mapa de cobertura na página inicial, o navegador solicita imagens do mapa ao
+      OpenStreetMap. O serviço recebe informações da conexão, como o endereço IP. Saiba mais na
+      <a href="https://osmfoundation.org/wiki/Privacy_Policy">política de privacidade do OpenStreetMap</a>.
+    </p>
+    <p>Os links para Google Maps e Instagram abrem serviços externos com políticas próprias.</p>
+  </section>
 
-  .legal-hero h1 {
-    color: var(--color-white);
-    margin: 0 0 10px;
-  }
-
-  .legal-hero p {
-    margin: 0;
-    color: var(--color-on-dark-muted);
-  }
-
-  .legal-content {
-    display: grid;
-    gap: 10px;
-  }
-
-  .legal-content h2 {
-    margin-top: 20px;
-    font-size: 1.35rem;
-  }
-
-  .legal-content p {
-    color: var(--color-ink-muted);
-  }
-</style>
+  <section id="direitos-e-contato">
+    <h2>Seus direitos e contato</h2>
+    <p>
+      Você pode pedir confirmação sobre o tratamento dos seus dados pessoais, solicitar acesso ou
+      correção e exercer os demais direitos aplicáveis previstos no art. 18 da Lei Geral de Proteção
+      de Dados (LGPD), inclusive a exclusão nas hipóteses previstas em lei.
+    </p>
+    <p>
+      Para fazer uma solicitação ou perguntar sobre o uso, o compartilhamento e a guarda dos seus
+      dados, fale com a LocaMais pelo e-mail <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a>
+      ou pelo telefone <a href={COMPANY.phoneHref}>{COMPANY.phoneDisplay}</a>. Você também pode procurar
+      a unidade na {COMPANY.fullAddress}.
+    </p>
+  </section>
+</LegalLayout>

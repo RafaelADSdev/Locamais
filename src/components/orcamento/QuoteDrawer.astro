@@ -10,6 +10,7 @@ import { LOGISTICS_ZONES } from '@/lib/data/company';
   aria-modal="true"
   aria-labelledby="quote-drawer-title"
   hidden
+  inert
   data-quote-drawer
 >
   <div class="drawer-backdrop" data-close-quote-drawer></div>
@@ -239,20 +240,24 @@ import { LOGISTICS_ZONES } from '@/lib/data/company';
     itemsHost.append(list);
   }
 
-  function openDrawer(trigger?: HTMLElement | null) {
+  function openDrawer(trigger: HTMLElement, fromPointer: boolean) {
     if (!drawer || !panel) return;
-    lastFocusedTrigger = trigger ?? (document.activeElement as HTMLElement | null);
+    lastFocusedTrigger = trigger;
     renderDrawer();
+    drawer.toggleAttribute('data-pointer-motion', fromPointer);
     drawer.hidden = false;
+    drawer.inert = false;
     document.body.classList.add('drawer-open');
-    panel.focus();
+    panel.focus({ preventScroll: true });
   }
 
-  function closeDrawer() {
+  function closeDrawer(fromPointer = false) {
     if (!drawer) return;
+    drawer.toggleAttribute('data-pointer-motion', fromPointer);
+    drawer.inert = true;
     drawer.hidden = true;
     document.body.classList.remove('drawer-open');
-    lastFocusedTrigger?.focus();
+    lastFocusedTrigger?.focus({ preventScroll: true });
   }
 
   document.addEventListener('click', (event) => {
@@ -261,12 +266,12 @@ import { LOGISTICS_ZONES } from '@/lib/data/company';
 
     const openTrigger = target.closest('[data-open-quote-drawer]') as HTMLElement | null;
     if (openTrigger) {
-      openDrawer(openTrigger);
+      openDrawer(openTrigger, event.detail > 0);
       return;
     }
 
     if (target.closest('[data-close-quote-drawer]')) {
-      closeDrawer();
+      closeDrawer(event.detail > 0);
       return;
     }
 
@@ -353,6 +358,47 @@ import { LOGISTICS_ZONES } from '@/lib/data/company';
     color: var(--color-ink);
     border-left: 1px solid var(--color-line);
     box-shadow: var(--shadow-lg);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .quote-drawer[data-pointer-motion] {
+      --drawer-duration: 280ms;
+      transition: display var(--drawer-duration) allow-discrete;
+    }
+
+    .quote-drawer[data-pointer-motion][hidden] {
+      --drawer-duration: 180ms;
+      pointer-events: none;
+    }
+
+    .quote-drawer[data-pointer-motion] .drawer-backdrop {
+      transition: opacity var(--drawer-duration) var(--ease-out);
+    }
+
+    .quote-drawer[data-pointer-motion] .drawer-panel {
+      transition: opacity var(--drawer-duration) var(--ease-out),
+        transform var(--drawer-duration) var(--ease-out);
+    }
+
+    .quote-drawer[data-pointer-motion][hidden] .drawer-backdrop,
+    .quote-drawer[data-pointer-motion][hidden] .drawer-panel {
+      opacity: 0;
+    }
+
+    .quote-drawer[data-pointer-motion][hidden] .drawer-panel {
+      transform: translateX(12px);
+    }
+
+    @starting-style {
+      .quote-drawer[data-pointer-motion]:not([hidden]) .drawer-backdrop {
+        opacity: 0;
+      }
+
+      .quote-drawer[data-pointer-motion]:not([hidden]) .drawer-panel {
+        opacity: 0;
+        transform: translateX(32px);
+      }
+    }
   }
 
   .drawer-head {

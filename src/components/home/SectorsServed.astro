@@ -45,7 +45,7 @@ const sectors = [
 
 <section class="section section--white" id="setores" aria-labelledby="sectors-title">
   <div class="container">
-    <div class="section-header">
+    <div class="section-header" data-scroll-reveal>
       <div>
         <h2 id="sectors-title">Segmentos atendidos em Recife e Região Metropolitana.</h2>
       </div>
@@ -55,7 +55,7 @@ const sectors = [
       </p>
     </div>
 
-    <div class="sectors-grid">
+    <div class="sectors-grid" data-scroll-reveal="follow">
       {
         sectors.map((sector) => (
           <article class="sector-card">

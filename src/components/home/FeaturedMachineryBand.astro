@@ -1,20 +1,24 @@
 ---
 import EquipmentCard from '@/components/catalogo/EquipmentCard.astro';
 import ButtonLink from '@/components/ui/ButtonLink.astro';
-import { EQUIPMENT_CATEGORIES, EQUIPMENT_ITEMS } from '@/lib/data/equipment';
+import { EQUIPMENT_CATEGORIES } from '@/lib/data/equipment';
+import type { EquipmentItem } from '@/lib/types/catalog';
+
+interface Props { equipment: EquipmentItem[] }
+const { equipment } = Astro.props;
 
 const categoryMap = new Map(EQUIPMENT_CATEGORIES.map((c) => [c.slug, c.title]));
-const featuredMachines = EQUIPMENT_ITEMS.filter((item) => item.featuredOnHome).slice(0, 3);
+const featuredMachines = equipment.filter((item) => item.featuredOnHome).slice(0, 3);
 ---
 
 <section class="section section--paper" aria-labelledby="featured-machines-title">
   <div class="container">
-    <div class="section-header">
+    <div class="section-header" data-scroll-reveal>
       <div>
         <h2 id="featured-machines-title">Equipamentos mais requisitados para saída imediata.</h2>
         <div class="section-tag-row">
           <ButtonLink href="/equipamentos" variant="ghost" icon="arrow-right">
-            Ver todos os {EQUIPMENT_ITEMS.length} modelos disponíveis
+            Ver todos os {equipment.length} modelos disponíveis
           </ButtonLink>
         </div>
       </div>
@@ -24,7 +28,7 @@ const featuredMachines = EQUIPMENT_ITEMS.filter((item) => item.featuredOnHome).s
       </p>
     </div>
 
-    <div class="featured-grid">
+    <div class="featured-grid" data-scroll-reveal="follow">
       {
         featuredMachines.map((item) => (
           <EquipmentCard

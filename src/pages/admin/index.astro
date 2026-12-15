@@ -1,0 +1,123 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { adminClient, getCatalogAdmin } from '@/lib/catalog/admin-session';
+import { productGroupTitle, STREAM_LABEL } from '@/lib/catalog/admin-products';
+import { listCatalogRows, productImageUrl } from '@/lib/catalog/catalog-server';
+import type { ProductRow } from '@/lib/catalog/catalog-rows';
+
+export const prerender = false;
+
+if (!await getCatalogAdmin(adminClient(Astro))) return Astro.redirect('/admin/login', 303);
+
+const query = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 160);
+const stream = Astro.url.searchParams.get('tipo');
+const success = Astro.url.searchParams.get('salvo');
+let products: ProductRow[] = [];
+let loadError = false;
+try {
+  products = await listCatalogRows();
+} catch {
+  loadError = true;
+  Astro.response.status = 503;
+}
+
+const searchable = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR');
+const term = searchable(query);
+const rentalCount = products.filter((product) => product.stream === 'locacao').length;
+const rows = products.map((product) => ({
+  product, image: productImageUrl(product.image_path), group: productGroupTitle(product),
+})).filter(({ product, group }) =>
+  (!stream || stream === product.stream) && searchable(`${product.name} ${product.code} ${group}`).includes(term),
+);
+---
+
+<AdminLayout title="Produtos" signedIn>
+  <section class="container admin-wrap">
+    <div class="admin-heading">
+      <div>
+        <h1>Produtos</h1>
+        <p>Gerencie o catálogo de locação e armazém.</p>
+      </div>
+      <a class="admin-button admin-button--primary" href="/admin/produtos/novo"><Icon name="plus" size={17} /> Novo produto</a>
+    </div>
+
+    {success === 'novo' && <p class="admin-notice admin-notice--ok" role="status">Produto cadastrado e publicado no catálogo.</p>}
+    {success === 'edicao' && <p class="admin-notice admin-notice--ok" role="status">Alterações salvas no catálogo.</p>}
+    {loadError ? <p class="admin-notice" role="alert">Não foi possível carregar o catálogo. <a href="/admin">Tentar novamente</a></p> : (
+      <>
+        <dl class="catalog-admin-counts">
+          <div><dt>Total de produtos</dt><dd>{products.length}</dd></div>
+          <div><dt>Locação</dt><dd>{rentalCount}</dd></div>
+          <div><dt>Armazém</dt><dd>{products.length - rentalCount}</dd></div>
+        </dl>
+
+        <section class="admin-panel admin-inventory" aria-labelledby="inventory-title">
+          <div class="inventory-top">
+            <h2 id="inventory-title">Catálogo cadastrado</h2>
+            <form class="inventory-filters" action="/admin" method="get">
+              <label class="admin-field">Buscar
+                <input type="search" name="q" value={query} maxlength="160" placeholder="Nome, código ou categoria" />
+              </label>
+              <label class="admin-field">Tipo de produto
+                <select name="tipo">
+                  <option value="">Todos os tipos</option>
+                  <option value="locacao" selected={stream === 'locacao'}>Locação</option>
+                  <option value="armazem" selected={stream === 'armazem'}>Armazém</option>
+                </select>
+              </label>
+              <button class="admin-button admin-button--secondary" type="submit"><Icon name="search" size={16} /> Filtrar</button>
+            </form>
+          </div>
+
+          {rows.length ? (
+            <ul class="inventory-list">
+              {rows.map(({ product, image, group }) => (
+                <li class="inventory-row">
+                  {image
+                    ? <img class="inventory-image" src={image} alt="" width="60" height="48" loading="lazy" decoding="async" />
+                    : <span class="inventory-image" aria-hidden="true"><Icon name="package" size={21} /></span>}
+                  <div class="inventory-name">
+                    <strong>{product.name}</strong>
+                    <small class="tabular">{product.code} <span aria-hidden="true">·</span> {group}</small>
+                  </div>
+                  <span class={`stream-badge stream-badge--${product.stream}`}>{STREAM_LABEL[product.stream]}</span>
+                  <a class="inventory-edit" href={`/admin/produtos/${product.id}`} aria-label={`Editar ${product.name}`}>Editar <Icon name="arrow-right" size={15} /></a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p class="inventory-empty">Nenhum produto encontrado. <a href="/admin">Limpar filtros</a></p>
+          )}
+        </section>
+      </>
+    )}
+  </section>
+</AdminLayout>
+
+<style>
+  .catalog-admin-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 0 0 1.4rem; }
+  .catalog-admin-counts div { display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; background: var(--color-white); border: 1px solid var(--color-line); border-radius: var(--radius-sm); padding: clamp(.65rem, 2vw, 1.25rem); }
+  .catalog-admin-counts dt { color: var(--color-ink-muted); font-size: .78rem; font-weight: 700; }
+  .catalog-admin-counts dd { order: -1; margin: 0; font: 900 clamp(1.75rem, 5vw, 2.7rem)/1 var(--font-display); }
+  .inventory-top { padding: clamp(.85rem, 3vw, 1.5rem); }
+  .inventory-filters { display: grid; grid-template-columns: minmax(12rem, 22rem) minmax(9rem, 12rem) auto; align-items: end; justify-content: start; gap: .75rem; }
+  .inventory-list { list-style: none; margin: 0; padding: 0; }
+  .inventory-row { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr) minmax(6.5rem, auto) auto; align-items: center; gap: .85rem; border-top: 1px solid var(--color-line); padding: .7rem clamp(.85rem, 3vw, 1.5rem); }
+  .inventory-image { display: grid; place-items: center; width: 3.75rem; height: 3rem; object-fit: cover; color: var(--color-ink-muted); background: var(--color-paper-alt); border-radius: var(--radius-sm); }
+  .inventory-name { display: grid; gap: .2rem; overflow-wrap: anywhere; }
+  .inventory-name strong { font: 800 1.12rem/1.12 var(--font-display); }
+  .inventory-name small { font-size: .73rem; color: var(--color-ink-muted); }
+  .inventory-row .stream-badge { width: fit-content; }
+  .inventory-edit { display: inline-flex; align-items: center; gap: .3rem; min-height: 2.5rem; font-size: .8rem; font-weight: 800; }
+  .inventory-empty { padding: 1rem 1.5rem 1.5rem; }
+  @media (max-width: 690px) {
+    .inventory-filters { grid-template-columns: minmax(0, 1fr) auto; }
+    .inventory-filters label:first-child { grid-column: 1 / -1; }
+    .inventory-row { grid-template-columns: 2.65rem minmax(0, 1fr) auto; gap: .25rem .6rem; }
+    .inventory-image { grid-row: span 2; width: 2.65rem; height: 2.65rem; }
+    .inventory-row .stream-badge { grid-row: 2; grid-column: 2; }
+    .inventory-edit { grid-column: 3; grid-row: 1 / span 2; }
+    .inventory-edit svg { display: none; }
+  }
+</style>

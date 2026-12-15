@@ -7,25 +7,18 @@ import ButtonLink from '@/components/ui/ButtonLink.astro';
 import Icon from '@/components/ui/Icon.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { buildWhatsAppDirectUrl } from '@/lib/data/company';
-import { EQUIPMENT_CATEGORIES, getEquipmentByCategory } from '@/lib/data/equipment';
+import { getEquipmentCategoryBySlug, getEquipmentByCategory } from '@/lib/data/equipment';
+import { loadPublicCatalog } from '@/lib/catalog/catalog-server';
 import { EQUIPMENT_CATEGORY_IMAGES } from '@/lib/data/media';
 import { WAREHOUSE_DEPARTMENTS, getWarehouseItemsBySlugs } from '@/lib/data/warehouse';
-import type { EquipmentCategory } from '@/lib/types/catalog';
 
-export function getStaticPaths() {
-  return EQUIPMENT_CATEGORIES.map((category) => ({
-    params: { slug: category.slug },
-    props: { category },
-  }));
-}
+export const prerender = false;
 
-interface Props {
-  category: EquipmentCategory;
-}
-
-const { category } = Astro.props;
-const items = getEquipmentByCategory(category.slug);
-const recommendedWarehouse = getWarehouseItemsBySlugs(category.recommendedWarehouseSlugs);
+const category = getEquipmentCategoryBySlug(Astro.params.slug ?? '');
+if (!category) return Astro.rewrite('/404');
+const { equipment, warehouse } = await loadPublicCatalog();
+const items = getEquipmentByCategory(category.slug, equipment);
+const recommendedWarehouse = getWarehouseItemsBySlugs(category.recommendedWarehouseSlugs, warehouse);
 const deptMap = new Map(WAREHOUSE_DEPARTMENTS.map((d) => [d.slug, d]));
 
 const directCategoryWa = buildWhatsAppDirectUrl(
@@ -84,7 +77,7 @@ const directCategoryWa = buildWhatsAppDirectUrl(
         />
         <div class="cat-media-caption">
           <span class="tabular">{category.bayCode}</span>
-          <span>{items.length} modelos disponíveis</span>
+          <span>{items.length} modelos para cotação</span>
         </div>
       </div>
     </div>
@@ -94,7 +87,7 @@ const directCategoryWa = buildWhatsAppDirectUrl(
     <div class="container">
       <div class="section-header">
         <div>
-          <h2 id="models-title">Modelos disponíveis para locação</h2>
+          <h2 id="models-title">Modelos para locação</h2>
           <div class="section-tag-row">
             <span class="stream-badge stream-badge--locacao">Locação · {category.bayCode}</span>
           </div>

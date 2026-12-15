@@ -28,18 +28,6 @@ import { COMPANY, LOGISTICS_ZONES } from '@/lib/data/company';
 
       <div class="workspace-items" data-workspace-items></div>
     </div>
-
-    <div class="workspace-panel workspace-panel--dark" data-preview-panel>
-      <div class="panel-top">
-        <h2>Prévia da mensagem enviada no WhatsApp</h2>
-        <button type="button" class="copy-btn copy-btn--dark" data-copy-manifest>
-          <Icon name="copy" size={16} />
-          <span>Copiar texto</span>
-        </button>
-      </div>
-      <pre class="manifest-preview" data-manifest-preview></pre>
-      <p class="copy-status" aria-live="polite" data-copy-status></p>
-    </div>
   </div>
 
   <form class="workspace-form" data-quote-form>
@@ -96,19 +84,27 @@ import { COMPANY, LOGISTICS_ZONES } from '@/lib/data/company';
       ></textarea>
     </div>
 
-    <a
-      href="#"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="submit-wa-btn"
-      data-workspace-whatsapp
-    >
-      <Icon name="whatsapp" size={19} />
-      <span>Enviar romaneio pelo WhatsApp</span>
-    </a>
+    <div class="quote-actions">
+      <a
+        href="#"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="submit-wa-btn"
+        data-workspace-whatsapp
+      >
+        <Icon name="whatsapp" size={19} />
+        <span>Enviar romaneio pelo WhatsApp</span>
+      </a>
+      <button type="button" class="copy-btn" data-copy-manifest>
+        <Icon name="copy" size={16} />
+        <span>Copiar mensagem</span>
+      </button>
+      <p class="copy-status" role="status" data-copy-status></p>
+    </div>
 
     <p class="wa-helper">
-      Atendimento direto em {COMPANY.whatsappDisplay} para pessoa física e jurídica.
+      Os dados do orçamento ficam salvos neste navegador. Revise a mensagem no WhatsApp antes de
+      enviá-la. Consulte a <a href="/politica-de-privacidade">Política de Privacidade</a>.
     </p>
   </form>
 </div>
@@ -135,7 +131,6 @@ import { COMPANY, LOGISTICS_ZONES } from '@/lib/data/company';
   const itemsWrap = document.querySelector('[data-workspace-items]') as HTMLElement | null;
   const emptyBox = document.querySelector('[data-workspace-empty]') as HTMLElement | null;
   const clearBtn = document.querySelector('[data-clear-quote]') as HTMLButtonElement | null;
-  const previewEl = document.querySelector('[data-manifest-preview]') as HTMLElement | null;
   const copyBtn = document.querySelector('[data-copy-manifest]') as HTMLButtonElement | null;
   const copyStatus = document.querySelector('[data-copy-status]') as HTMLElement | null;
   const waBtn = document.querySelector('[data-workspace-whatsapp]') as HTMLAnchorElement | null;
@@ -189,8 +184,6 @@ import { COMPANY, LOGISTICS_ZONES } from '@/lib/data/company';
     const ctx = readQuoteContext();
     syncFormFromContext(ctx);
 
-    const messageText = formatWhatsAppQuoteMessage(items, ctx);
-    if (previewEl) previewEl.textContent = messageText;
     if (waBtn) waBtn.href = buildQuoteWhatsAppUrl(items, ctx);
 
     if (!itemsWrap || !emptyBox) return;
@@ -287,34 +280,26 @@ import { COMPANY, LOGISTICS_ZONES } from '@/lib/data/company';
     itemsWrap.append(list);
   }
 
-  form?.addEventListener('input', () => {
+  function syncQuoteActions() {
     const next = readFormContext();
     writeQuoteContext(next);
-    const items = readQuoteItems();
-    if (previewEl) previewEl.textContent = formatWhatsAppQuoteMessage(items, next);
-    if (waBtn) waBtn.href = buildQuoteWhatsAppUrl(items, next);
-  });
+    if (waBtn) waBtn.href = buildQuoteWhatsAppUrl(readQuoteItems(), next);
+  }
 
-  form?.addEventListener('change', () => {
-    const next = readFormContext();
-    writeQuoteContext(next);
-    const items = readQuoteItems();
-    if (previewEl) previewEl.textContent = formatWhatsAppQuoteMessage(items, next);
-    if (waBtn) waBtn.href = buildQuoteWhatsAppUrl(items, next);
-  });
+  form?.addEventListener('input', syncQuoteActions);
+  form?.addEventListener('change', syncQuoteActions);
 
   clearBtn?.addEventListener('click', () => {
     clearQuoteItems();
   });
 
   copyBtn?.addEventListener('click', async () => {
-    const text = previewEl?.textContent ?? '';
-    if (!text) return;
+    const text = formatWhatsAppQuoteMessage(readQuoteItems(), readFormContext());
     try {
       await navigator.clipboard.writeText(text);
       if (copyStatus) copyStatus.textContent = 'Romaneio copiado para a área de transferência.';
     } catch {
-      if (copyStatus) copyStatus.textContent = 'Selecione e copie o texto da prévia manualmente.';
+      if (copyStatus) copyStatus.textContent = 'Falha ao copiar. Use o botão do WhatsApp para abrir a mensagem.';
     }
   });
 
@@ -330,31 +315,12 @@ import { COMPANY, LOGISTICS_ZONES } from '@/lib/data/company';
     gap: 24px;
   }
 
-  .workspace-list-col {
-    display: grid;
-    gap: 20px;
-  }
-
   .workspace-panel,
   .workspace-form {
     padding: 24px;
     border-radius: var(--radius-md);
     border: 1px solid var(--color-line);
     background: var(--color-white);
-  }
-
-  .workspace-panel--dark {
-    background: var(--color-carbon);
-    border-color: var(--color-carbon-border);
-    color: var(--color-white);
-  }
-
-  .workspace-panel--dark .panel-top {
-    border-bottom-color: var(--color-carbon-border);
-  }
-
-  .workspace-panel--dark .panel-top h2 {
-    color: var(--color-white);
   }
 
   .panel-top {
@@ -389,10 +355,15 @@ import { COMPANY, LOGISTICS_ZONES } from '@/lib/data/company';
     cursor: pointer;
   }
 
-  .copy-btn--dark {
-    border-color: var(--color-carbon-border);
-    background: var(--color-carbon-elevated);
-    color: var(--color-white);
+  .copy-btn {
+    justify-content: center;
+    min-height: 44px;
+    background: var(--color-white);
+    color: var(--color-ink);
+  }
+
+  .copy-btn:hover {
+    background: var(--color-paper);
   }
 
   .clear-btn:disabled {
@@ -522,23 +493,19 @@ import { COMPANY, LOGISTICS_ZONES } from '@/lib/data/company';
     cursor: pointer;
   }
 
-  .manifest-preview {
-    margin: 0;
-    padding: 4px 0 0;
-    background: transparent;
-    color: var(--color-white);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.82rem;
-    line-height: 1.55;
-    white-space: pre-wrap;
-    word-break: break-word;
+  .quote-actions {
+    display: grid;
+    gap: 8px;
   }
 
   .copy-status {
-    margin: 12px 0 0;
+    margin: 0;
     font-size: 0.8rem;
-    font-weight: 700;
-    color: var(--color-on-dark-muted);
+    color: var(--color-ink-muted);
+  }
+
+  .copy-status:empty {
+    position: absolute;
   }
 
   .workspace-form {

@@ -46,6 +46,13 @@ const waLink = buildWhatsAppDirectUrl(
               </div>
             </li>
             <li>
+              <Icon name="mail" size={20} />
+              <div>
+                <strong>E-mail</strong>
+                <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a>
+              </div>
+            </li>
+            <li>
               <Icon name="instagram" size={20} />
               <div>
                 <strong>Instagram Oficial</strong>
@@ -65,6 +72,7 @@ const waLink = buildWhatsAppDirectUrl(
               <div>
                 <strong>Unidade {COMPANY.neighborhood}, {COMPANY.city}</strong>
                 <span>{COMPANY.fullAddress}</span>
+                <span>{COMPANY.addressReference}</span>
                 <a href={COMPANY.mapsQueryUrl} target="_blank" rel="noopener noreferrer" class="map-link">
                   Abrir rota no Google Maps
                 </a>
@@ -87,40 +95,52 @@ const waLink = buildWhatsAppDirectUrl(
         </article>
       </div>
 
-      <form class="contact-form" data-contact-form>
-        <h2>Enviar solicitação rápida pelo WhatsApp</h2>
-        <p class="form-desc">
-          Preencha os campos e clique abaixo para abrir a conversa já com o resumo da demanda.
-        </p>
+      <form class="contact-form" aria-labelledby="contact-form-title" data-contact-form>
+        <header class="form-header">
+          <div class="form-heading">
+            <h2 id="contact-form-title">Solicite um orçamento</h2>
+            <span class="form-icon"><Icon name="whatsapp" size={24} /></span>
+          </div>
+          <p>Conte o que sua obra precisa. O resumo já vai pronto para você enviar no WhatsApp.</p>
+        </header>
 
-        <div class="field">
-          <label for="c-name">Seu nome ou empresa</label>
-          <input id="c-name" name="name" type="text" required placeholder="Nome ou construtora" />
+        <div class="form-body">
+          <div class="field">
+            <label for="c-name">Seu nome ou empresa</label>
+            <input id="c-name" name="name" type="text" required placeholder="Nome ou construtora" />
+          </div>
+
+          <div class="field">
+            <label for="c-zone">Região da obra</label>
+            <select id="c-zone" name="zone">
+              {LOGISTICS_ZONES.map((z) => <option value={z.name}>{z.name}</option>)}
+              <option value="Outro bairro / município">Outro bairro ou município</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="c-msg">Equipamentos ou materiais</label>
+            <textarea
+              id="c-msg"
+              name="message"
+              rows="3"
+              required
+              aria-describedby="c-msg-hint"
+              placeholder="Ex.: 1 betoneira de 400 L e 20 escoras metálicas"
+            ></textarea>
+            <p id="c-msg-hint" class="field-hint">Se souber, inclua as quantidades e os dias de locação.</p>
+          </div>
+
+          <button type="submit" class="contact-submit">
+            <Icon name="whatsapp" size={20} />
+            <span>Continuar no WhatsApp</span>
+            <Icon name="arrow-up-right" size={18} />
+          </button>
+          <p class="field-hint">
+            Você pode revisar a mensagem no WhatsApp antes de enviá-la. Consulte a
+            <a href="/politica-de-privacidade">Política de Privacidade</a>.
+          </p>
         </div>
-
-        <div class="field">
-          <label for="c-zone">Bairro ou município da obra</label>
-          <select id="c-zone" name="zone">
-            {LOGISTICS_ZONES.map((z) => <option value={z.name}>{z.name}</option>)}
-            <option value="Outro bairro / município">Outro bairro ou município</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="c-msg">Equipamentos ou materiais necessários</label>
-          <textarea
-            id="c-msg"
-            name="message"
-            rows="4"
-            required
-            placeholder="Ex.: 1 betoneira 400L por 7 dias, 20 escoras metálicas e 4 capacetes."
-          ></textarea>
-        </div>
-
-        <button type="submit" class="contact-submit">
-          <Icon name="whatsapp" size={18} />
-          <span>Abrir atendimento no WhatsApp</span>
-        </button>
       </form>
     </div>
   </section>
@@ -178,16 +198,14 @@ const waLink = buildWhatsAppDirectUrl(
     gap: 18px;
   }
 
-  .c-card,
-  .contact-form {
+  .c-card {
     padding: 24px;
     border-radius: var(--radius-md);
     border: 1px solid var(--color-line);
     background: var(--color-white);
   }
 
-  .c-card h2,
-  .contact-form h2 {
+  .c-card h2 {
     margin: 0 0 16px;
     font-size: 1.32rem;
   }
@@ -235,23 +253,73 @@ const waLink = buildWhatsAppDirectUrl(
   }
 
   .contact-form {
-    display: grid;
-    gap: 14px;
+    --form-padding: clamp(16px, 3vw, 28px);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-lg);
+    background: var(--color-white);
+    box-shadow: var(--shadow-sm);
   }
 
-  .form-desc {
+  .form-header {
+    padding: 18px var(--form-padding) 20px;
+    border-top: 4px solid var(--color-red);
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    background: var(--color-carbon);
+  }
+
+  .form-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .form-heading h2 {
     margin: 0;
-    font-size: 0.86rem;
+    color: var(--color-white);
+    font-size: clamp(1.65rem, 3vw, 2.25rem);
+    text-wrap: initial;
+  }
+
+  .form-icon {
+    display: grid;
+    flex: 0 0 44px;
+    height: 44px;
+    place-items: center;
+    border: 1px solid var(--color-carbon-border);
+    border-radius: var(--radius-md);
+    background: var(--color-carbon-elevated);
+    color: var(--color-whatsapp);
+  }
+
+  .form-header p {
+    max-width: 44ch;
+    margin: 8px 0 0;
+    color: var(--color-on-dark-muted);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  .form-body {
+    display: grid;
+    gap: 16px;
+    padding: var(--form-padding);
+  }
+
+  .field-hint {
+    margin: 0;
     color: var(--color-ink-muted);
+    font-size: 0.78rem;
   }
 
   .field {
     display: grid;
+    min-width: 0;
     gap: 6px;
   }
 
   .field label {
-    font-size: 0.8rem;
+    font-size: 0.875rem;
     font-weight: 700;
   }
 
@@ -259,11 +327,27 @@ const waLink = buildWhatsAppDirectUrl(
   .field select,
   .field textarea {
     width: 100%;
-    min-height: 44px;
+    min-width: 0;
+    min-height: 48px;
     padding: 9px 12px;
     border-radius: var(--radius-sm);
-    border: 1px solid var(--color-line);
+    border: 1px solid color-mix(in srgb, var(--color-ink-muted) 55%, var(--color-line));
     background: var(--color-paper);
+  }
+
+  .field input::placeholder,
+  .field textarea::placeholder {
+    color: var(--color-ink-muted);
+    opacity: 1;
+  }
+
+  .field input:focus,
+  .field select:focus,
+  .field textarea:focus {
+    border-color: var(--color-red-ink);
+    background: var(--color-white);
+    outline: 2px solid var(--color-red-ink);
+    outline-offset: 1px;
   }
 
   .field textarea {
@@ -272,18 +356,20 @@ const waLink = buildWhatsAppDirectUrl(
   }
 
   .contact-submit {
-    display: inline-flex;
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) 20px;
     align-items: center;
-    justify-content: center;
-    gap: 10px;
+    gap: 8px;
     min-height: 48px;
-    padding: 12px 18px;
+    padding: 12px;
     border-radius: var(--radius-sm);
     border: 0;
     background: var(--color-red);
     color: var(--color-white);
     font-size: 0.9rem;
     font-weight: 800;
+    line-height: 1.3;
+    text-align: center;
     cursor: pointer;
   }
 

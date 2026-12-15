@@ -1,13 +1,32 @@
 ---
 import { Image } from 'astro:assets';
+import CatalogFilter from '@/components/catalogo/CatalogFilter.astro';
 import WarehouseItemCard from '@/components/catalogo/WarehouseItemCard.astro';
 import CtaBanner from '@/components/home/CtaBanner.astro';
-import Icon from '@/components/ui/Icon.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { WAREHOUSE_AISLE_IMAGE } from '@/lib/data/media';
-import { WAREHOUSE_DEPARTMENTS, WAREHOUSE_ITEMS } from '@/lib/data/warehouse';
+import { getWarehouseItemImage, WAREHOUSE_AISLE_IMAGE } from '@/lib/data/media';
+import { WAREHOUSE_DEPARTMENTS } from '@/lib/data/warehouse';
+import { loadPublicCatalog } from '@/lib/catalog/catalog-server';
 
-const deptMap = new Map(WAREHOUSE_DEPARTMENTS.map((d) => [d.slug, d]));
+export const prerender = false;
+
+const { warehouse } = await loadPublicCatalog();
+import type { WarehouseDepartmentSlug } from '@/lib/types/catalog';
+
+const deptMap = new Map(WAREHOUSE_DEPARTMENTS.map((department) => [department.slug, department]));
+const corridorCoverItems: Record<WarehouseDepartmentSlug, string> = {
+  'abrasivos-e-corte': 'disco-diamantado-110mm',
+  'epis-e-seguranca': 'capacete-classe-b',
+  'ferramentas-manuais': 'trena-emborrachada-8m',
+  'eletrica-e-hidraulica': 'extensao-cabo-pp-25m',
+  'apoio-e-consumiveis': 'carrinho-mao-chapa-18',
+};
+const corridors = WAREHOUSE_DEPARTMENTS.map((department) => ({
+  value: department.slug,
+  label: department.title,
+  code: department.corridorCode,
+  image: getWarehouseItemImage(corridorCoverItems[department.slug]),
+}));
 ---
 
 <BaseLayout
@@ -23,17 +42,6 @@ const deptMap = new Map(WAREHOUSE_DEPARTMENTS.map((d) => [d.slug, d]));
           Discos, ponteiras, EPIs, extensões elétricas, carrinhos de mão e apoio à obra para
           retirada rápida no Arruda ou entrega junto com os equipamentos locados.
         </p>
-
-        <div class="wh-search-box">
-          <label for="wh-search" class="sr-only">Buscar item do armazém</label>
-          <Icon name="search" size={18} />
-          <input
-            id="wh-search"
-            type="search"
-            placeholder="Buscar disco, capacete, extensão, carrinho..."
-            data-wh-search
-          />
-        </div>
       </div>
 
       <div class="wh-hero-photo">
@@ -49,44 +57,33 @@ const deptMap = new Map(WAREHOUSE_DEPARTMENTS.map((d) => [d.slug, d]));
     </div>
   </section>
 
-  <section class="section section--paper" aria-label="Corredores e itens do armazém">
+  <section class="section section--paper wh-section" aria-label="Corredores e itens do armazém">
     <div class="container">
-      <div class="dept-filters" role="group" aria-label="Filtrar por corredor" data-dept-filters>
-        <button type="button" data-dept="all" aria-pressed="true">
-          Todos os corredores ({WAREHOUSE_ITEMS.length})
-        </button>
-        {
-          WAREHOUSE_DEPARTMENTS.map((dept) => (
-            <button type="button" data-dept={dept.slug} aria-pressed="false" id={dept.slug}>
-              {dept.corridorCode} · {dept.title}
-            </button>
-          ))
-        }
-      </div>
-
-      <p class="wh-status" aria-live="polite" data-wh-status>
-        Exibindo {WAREHOUSE_ITEMS.length} itens do armazém.
-      </p>
-
-      <div class="wh-grid">
-        {
-          WAREHOUSE_ITEMS.map((item) => {
-            const dept = deptMap.get(item.departmentSlug);
-            return (
-              <WarehouseItemCard
-                item={item}
-                departmentTitle={dept?.title ?? 'Armazém'}
-                corridorCode={dept?.corridorCode ?? 'CORREDOR'}
-              />
-            );
-          })
-        }
-      </div>
-
-      <div class="wh-empty" data-wh-empty hidden>
-        <p>Nenhum item encontrado para essa busca no armazém.</p>
-        <button type="button" data-wh-reset>Mostrar todos os corredores</button>
-      </div>
+      <CatalogFilter
+        variant="warehouse"
+        title="Filtrar produtos"
+        categoryLabel="Corredores do armazém"
+        allLabel="Todos os corredores"
+        categories={corridors}
+        searchLabel="Buscar item do armazém"
+        searchPlaceholder="Buscar disco, capacete, extensão…"
+        total={warehouse.length}
+        singular="item do armazém"
+        plural="itens do armazém"
+        resultNote="Imagens ilustrativas dos produtos."
+        emptyMessage="Nenhum item encontrado para essa busca no armazém."
+      >
+        {warehouse.map((item) => {
+          const department = deptMap.get(item.departmentSlug);
+          return (
+            <WarehouseItemCard
+              item={item}
+              departmentTitle={department?.title ?? 'Armazém'}
+              corridorCode={department?.corridorCode ?? 'CORREDOR'}
+            />
+          );
+        })}
+      </CatalogFilter>
     </div>
   </section>
 
@@ -95,64 +92,6 @@ const deptMap = new Map(WAREHOUSE_DEPARTMENTS.map((d) => [d.slug, d]));
     description="Envie a lista de compras da semana pelo WhatsApp e confirmamos quantidades no balcão."
   />
 </BaseLayout>
-
-<script>
-  const searchEl = document.querySelector('[data-wh-search]') as HTMLInputElement | null;
-  const deptWrap = document.querySelector('[data-dept-filters]') as HTMLElement | null;
-  const cards = Array.from(document.querySelectorAll('[data-wh-card]')) as HTMLElement[];
-  const statusEl = document.querySelector('[data-wh-status]') as HTMLElement | null;
-  const emptyEl = document.querySelector('[data-wh-empty]') as HTMLElement | null;
-  const resetBtn = document.querySelector('[data-wh-reset]') as HTMLButtonElement | null;
-
-  let activeDept = 'all';
-
-  function applyFilter() {
-    const query = (searchEl?.value ?? '').trim().toLowerCase();
-    let count = 0;
-
-    cards.forEach((card) => {
-      const dept = card.dataset.department ?? '';
-      const text = (card.textContent ?? '').toLowerCase();
-      const show = (activeDept === 'all' || dept === activeDept) && (!query || text.includes(query));
-      card.hidden = !show;
-      if (show) count += 1;
-    });
-
-    if (statusEl) {
-      statusEl.textContent = `Exibindo ${count} ${count === 1 ? 'item' : 'itens'} do armazém.`;
-    }
-    if (emptyEl) emptyEl.hidden = count > 0;
-  }
-
-  searchEl?.addEventListener('input', applyFilter);
-
-  deptWrap?.addEventListener('click', (event) => {
-    const btn = (event.target as HTMLElement | null)?.closest(
-      'button[data-dept]',
-    ) as HTMLButtonElement | null;
-    if (!btn) return;
-    activeDept = btn.dataset.dept ?? 'all';
-    deptWrap.querySelectorAll('button[data-dept]').forEach((item) => {
-      item.setAttribute('aria-pressed', String(item === btn));
-    });
-    applyFilter();
-  });
-
-  resetBtn?.addEventListener('click', () => {
-    activeDept = 'all';
-    if (searchEl) searchEl.value = '';
-    deptWrap?.querySelectorAll('button[data-dept]').forEach((item) => {
-      item.setAttribute('aria-pressed', String((item as HTMLElement).dataset.dept === 'all'));
-    });
-    applyFilter();
-  });
-
-  if (window.location.hash) {
-    const hashDept = window.location.hash.slice(1);
-    const matching = deptWrap?.querySelector(`button[data-dept="${hashDept}"]`) as HTMLButtonElement | null;
-    if (matching) matching.click();
-  }
-</script>
 
 <style>
   .wh-hero {
@@ -175,32 +114,7 @@ const deptMap = new Map(WAREHOUSE_DEPARTMENTS.map((d) => [d.slug, d]));
 
   .wh-hero p {
     color: var(--color-on-dark-muted);
-    margin-bottom: 20px;
-  }
-
-  .wh-search-box {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    max-width: 480px;
-    min-height: 48px;
-    padding: 0 14px;
-    border-radius: var(--radius-sm);
-    background: var(--color-carbon-elevated);
-    border: 1px solid var(--color-carbon-border);
-  }
-
-  .wh-search-box input {
-    width: 100%;
-    border: 0;
-    background: transparent;
-    color: var(--color-white);
-    font-size: 0.9rem;
-    outline: none;
-  }
-
-  .wh-search-box input::placeholder {
-    color: var(--color-on-dark-muted);
+    margin: 0;
   }
 
   .wh-hero-photo {
@@ -216,79 +130,12 @@ const deptMap = new Map(WAREHOUSE_DEPARTMENTS.map((d) => [d.slug, d]));
     object-fit: cover;
   }
 
-  .dept-filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 18px;
-  }
-
-  .dept-filters button {
-    min-height: 40px;
-    padding: 8px 13px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--color-line);
-    background: var(--color-white);
-    color: var(--color-carbon);
-    font-size: 0.8rem;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .dept-filters button[aria-pressed='true'] {
-    background: var(--color-carbon);
-    border-color: var(--color-carbon);
-    color: var(--color-white);
-  }
-
-  .wh-status {
-    margin-bottom: 20px;
-    font-size: 0.86rem;
-    font-weight: 700;
-    color: var(--color-ink-muted);
-  }
-
-  .wh-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 18px;
-  }
-
-  .wh-empty {
-    padding: 28px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--color-line);
-    background: var(--color-white);
-    text-align: center;
-  }
-
-  .wh-empty[hidden] {
-    display: none;
-  }
-
-  .wh-empty button {
-    min-height: 44px;
-    padding: 10px 18px;
-    border-radius: var(--radius-sm);
-    border: 0;
-    background: var(--color-carbon);
-    color: var(--color-white);
-    font-weight: 700;
-    cursor: pointer;
+  .wh-section {
+    padding-top: clamp(24px, 4vw, 48px);
   }
 
   @media (max-width: 980px) {
     .wh-hero-grid {
-      grid-template-columns: 1fr;
-    }
-
-    .wh-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  @media (max-width: 620px) {
-    .wh-grid {
       grid-template-columns: 1fr;
     }
   }

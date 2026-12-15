@@ -25,7 +25,7 @@ const waDirect = buildWhatsAppDirectUrl(
     </g>
   </svg>
   <div class="container cta-inner">
-    <div class="cta-copy">
+    <div class="cta-copy" data-scroll-reveal>
       <h2 id="cta-band-title">{heading}</h2>
       <p>{description}</p>
       <span class="cta-meta">
@@ -33,7 +33,7 @@ const waDirect = buildWhatsAppDirectUrl(
       </span>
     </div>
 
-    <div class="cta-actions">
+    <div class="cta-actions" data-scroll-reveal="follow">
       <ButtonLink href={waDirect} variant="light" target="_blank" icon="whatsapp">
         Falar no WhatsApp agora
       </ButtonLink>

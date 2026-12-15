@@ -1,80 +1,73 @@
 ---
-import BaseLayout from '@/layouts/BaseLayout.astro';
-import { COMPANY } from '@/lib/data/company';
+import LegalLayout from '@/layouts/LegalLayout.astro';
+import { COMPANY, buildWhatsAppDirectUrl } from '@/lib/data/company';
+
+const rentalSupport = buildWhatsAppDirectUrl('Olá! Gostaria de tirar uma dúvida sobre locação.');
+const topics = [
+  { id: 'cotacao', label: 'Cotação e contratação' },
+  { id: 'entrega', label: 'Retirada e entrega' },
+  { id: 'uso', label: 'Conferência e uso' },
+  { id: 'prazo', label: 'Prazo e devolução' },
+  { id: 'atendimento', label: 'Alterações e atendimento' },
+];
 ---
 
-<BaseLayout
-  title="Condições Gerais de Locação | LocaMais"
-  description="Orientações gerais de cadastro, prazos, conferência técnica, devolução e responsabilidade operacional na locação de equipamentos da LocaMais."
+<LegalLayout
+  heading="Condições Gerais de Locação"
+  summary="Confira como solicitar uma cotação e o que combinar com a LocaMais antes de receber, usar e devolver os equipamentos."
   canonicalPath="/termos-de-locacao"
+  revisedOn="2026-12-14"
+  topics={topics}
 >
-  <section class="legal-hero">
-    <div class="container">
-      <h1>Condições Gerais de Locação</h1>
-      <p>Diretrizes operacionais aplicadas aos pedidos e contratos firmados com a {COMPANY.fullName}.</p>
-    </div>
+  <section id="cotacao">
+    <h2>Cotação e contratação</h2>
+    <p>
+      Use o catálogo para escolher os equipamentos e envie sua solicitação de orçamento pelo
+      WhatsApp. A equipe confirma a disponibilidade, o valor da locação e, quando houver, o frete.
+      O envio da solicitação inicia a cotação.
+    </p>
+    <p>
+      Antes de contratar, confirme o período (diário, semanal, quinzenal ou mensal), as condições
+      de pagamento e os documentos de cadastro para pessoa física ou jurídica. Confira na proposta
+      ou no contrato os itens, os valores e as datas combinadas para o seu pedido.
+    </p>
   </section>
 
-  <section class="section section--paper">
-    <div class="container legal-content">
-      <h2>1. Cadastro e formalização</h2>
-      <p>
-        A locação é formalizada mediante aprovação cadastral de Pessoa Física (CPF) ou Pessoa
-        Jurídica (CNPJ), envio de comprovante de endereço da obra e definição do período contratado
-        (diária, semanal, quinzenal ou mensal).
-      </p>
-
-      <h2>2. Tensão elétrica, combustível e operação segura</h2>
-      <p>
-        O contratante é responsável por verificar previamente se a rede do canteiro corresponde à
-        tensão informada na ficha técnica (geralmente 220V monofásico) e utilizar combustível
-        adequado nos equipamentos a combustão, além de fornecer os EPIs exigidos pela NR-18.
-      </p>
-
-      <h2>3. Entrega, retirada e prorrogação de prazo</h2>
-      <p>
-        Retiradas podem ser feitas no balcão da {COMPANY.fullAddress}, ou agendadas com frete em
-        Recife e Região Metropolitana. Caso a obra precise prorrogar a locação, basta avisar antes
-        do vencimento do ciclo vigente pelos canais oficiais ({COMPANY.whatsappDisplay}).
-      </p>
-
-      <h2>4. Devolução e conferência técnica</h2>
-      <p>
-        Os equipamentos devem retornar limpos e completos com seus acessórios (cabos, mangotes,
-        travas e ponteiras) conforme o romaneio de saída emitido pela equipe técnica.
-      </p>
-    </div>
+  <section id="entrega">
+    <h2>Retirada e entrega</h2>
+    <p>
+      A retirada pode ser combinada no balcão da LocaMais, na {COMPANY.fullAddress}. Para entrega
+      em Recife e na Região Metropolitana, informe o local da obra e confirme com a equipe a
+      cobertura, o frete e o horário.
+    </p>
   </section>
-</BaseLayout>
 
-<style>
-  .legal-hero {
-    background: var(--color-carbon);
-    color: var(--color-white);
-    padding-block: 42px;
-  }
+  <section id="uso">
+    <h2>Conferência e uso dos equipamentos</h2>
+    <p>
+      Na retirada ou entrega, confira o estado do equipamento e os acessórios do romaneio de saída.
+      Antes de operar, verifique a tensão elétrica ou o combustível especificado para o modelo,
+      siga as orientações de uso e adote as medidas de segurança adequadas à atividade.
+    </p>
+    <p>Em caso de falha ou divergência na entrega, fale com o atendimento da LocaMais.</p>
+  </section>
 
-  .legal-hero h1 {
-    color: var(--color-white);
-    margin: 0 0 10px;
-  }
+  <section id="prazo">
+    <h2>Prazo, prorrogação e devolução</h2>
+    <p>
+      Se precisar de mais tempo, solicite a prorrogação antes do vencimento e confirme com a equipe
+      o novo prazo e as condições. Devolva o equipamento na data e na modalidade combinadas, limpo
+      e com os acessórios registrados no romaneio de saída.
+    </p>
+  </section>
 
-  .legal-hero p {
-    margin: 0;
-    color: var(--color-on-dark-muted);
-  }
-
-  .legal-content {
-    display: grid;
-    gap: 10px;
-  }
-
-  .legal-content h2 {
-    margin-top: 20px;
-    font-size: 1.35rem;
-  }
-
-  .legal-content p {
-    color: var(--color-ink-muted);
-  }
-</style>
+  <section id="atendimento">
+    <h2>Alterações, cancelamento e atendimento</h2>
+    <p>
+      Para dúvidas, mudanças no pedido ou solicitações de cancelamento, tenha em mãos a proposta
+      ou o contrato e fale com a LocaMais pelo <a href={rentalSupport}>WhatsApp comercial</a> ou
+      pelo telefone <a href={COMPANY.phoneHref}>{COMPANY.phoneDisplay}</a>. Em relações de consumo,
+      aplicam-se os direitos previstos na legislação.
+    </p>
+  </section>
+</LegalLayout>

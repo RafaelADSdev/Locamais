@@ -11,6 +11,11 @@ import SectorsServed from '@/components/home/SectorsServed.astro';
 import WarehouseSection from '@/components/home/WarehouseSection.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { COMPANY } from '@/lib/data/company';
+import { loadPublicCatalog } from '@/lib/catalog/catalog-server';
+
+export const prerender = false;
+
+const { equipment, warehouse } = await loadPublicCatalog();
 ---
 
 <BaseLayout
@@ -18,12 +23,12 @@ import { COMPANY } from '@/lib/data/company';
   description={COMPANY.description}
   canonicalPath="/"
 >
-  <HeroRequisition />
+  <HeroRequisition equipment={equipment} warehouse={warehouse} />
   <OperationalStrip />
-  <EquipmentShowcase />
-  <FeaturedMachineryBand />
+  <EquipmentShowcase equipment={equipment} />
+  <FeaturedMachineryBand equipment={equipment} />
   <SectorsServed />
-  <WarehouseSection />
+  <WarehouseSection warehouse={warehouse} />
   <AboutOperations />
   <LogisticsCoverage />
   <RentalProcess />

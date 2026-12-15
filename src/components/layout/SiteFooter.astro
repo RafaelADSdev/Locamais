@@ -1,4 +1,5 @@
 ---
+import ButtonLink from '@/components/ui/ButtonLink.astro';
 import Icon from '@/components/ui/Icon.astro';
 import { COMPANY, buildWhatsAppDirectUrl } from '@/lib/data/company';
 
@@ -6,12 +7,17 @@ const currentYear = new Date().getFullYear();
 const waLink = buildWhatsAppDirectUrl(
   'Olá! Vim pelo site da LocaMais e gostaria de falar com o atendimento comercial.',
 );
+const currentPath = Astro.url.pathname.replace(/\/$/, '');
+const legalLinks = [
+  { href: '/termos-de-locacao', label: 'Condições Gerais de Locação' },
+  { href: '/politica-de-privacidade', label: 'Política de Privacidade' },
+];
 ---
 
 <footer class="site-footer">
   <div class="container footer-grid">
     <div class="footer-brand">
-      <a href="/" aria-label="Voltar ao início da LocaMais">
+      <a class="footer-logo" href="/" aria-label="Voltar ao início da LocaMais">
         <img
           src="/brand/locamais-logo-white.svg"
           alt="LocaMais Equipamentos"
@@ -21,174 +27,184 @@ const waLink = buildWhatsAppDirectUrl(
           decoding="async"
         />
       </a>
-      <p>
-        Locação de máquinas, andaimes e escoramento com armazém completo de insumos e EPIs em
-        Recife e Região Metropolitana.
-      </p>
-      <div class="footer-social">
+      <p>Locação de equipamentos e armazém de obra no Recife e região.</p>
+      <div class="footer-actions">
+        <ButtonLink href={waLink} target="_blank" icon="whatsapp">WhatsApp</ButtonLink>
         <a
+          class="footer-instagram"
           href={COMPANY.instagramUrl}
           target="_blank"
           rel="noopener noreferrer"
-          class="social-link"
         >
-          <Icon name="instagram" size={17} />
-          <span>{COMPANY.instagramHandle}</span>
-        </a>
-        <a href={waLink} target="_blank" rel="noopener noreferrer" class="social-link">
-          <Icon name="whatsapp" size={17} />
-          <span>{COMPANY.whatsappDisplay}</span>
+          <Icon name="instagram" size={16} />
+          Instagram
         </a>
       </div>
     </div>
 
-    <div class="footer-col">
-      <h2>Atendimento e Unidade</h2>
-      <ul class="contact-list">
-        <li>
-          <Icon name="map-pin" size={18} />
-          <a href={COMPANY.mapsQueryUrl} target="_blank" rel="noopener noreferrer">
-            {COMPANY.fullAddress}
-          </a>
-        </li>
-        <li>
-          <Icon name="whatsapp" size={18} />
-          <a href={waLink} target="_blank" rel="noopener noreferrer">
-            WhatsApp: {COMPANY.whatsappDisplay}
-          </a>
-        </li>
-        <li>
-          <Icon name="phone" size={18} />
-          <a href={COMPANY.phoneHref}>Comercial: {COMPANY.phoneDisplay}</a>
-        </li>
-        <li>
-          <Icon name="clock" size={18} />
-          <span>
-            {COMPANY.serviceHours[0].label}: {COMPANY.serviceHours[0].value} ·{' '}
-            {COMPANY.serviceHours[1].label}: {COMPANY.serviceHours[1].value}
-          </span>
-        </li>
+    <div class="footer-unit">
+      <h2>Unidade no {COMPANY.neighborhood}</h2>
+      <address>
+        <a href={COMPANY.mapsQueryUrl} target="_blank" rel="noopener noreferrer">
+          {COMPANY.streetAddress}<br />
+          {COMPANY.neighborhood}, {COMPANY.city} – {COMPANY.state} · CEP {COMPANY.postalCode}
+        </a>
+      </address>
+      <ul class="footer-hours">
+        {COMPANY.serviceHours.map(({ label, value }) => <li>{label}, {value}</li>)}
       </ul>
+      <div class="footer-contacts">
+        <a href={COMPANY.phoneHref} aria-label={`Ligar para ${COMPANY.phoneDisplay}`}>
+          {COMPANY.phoneDisplay}
+        </a>
+        <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a>
+      </div>
     </div>
 
-    <div class="footer-col">
-      <h2>Catálogo e Operação</h2>
-      <ul class="nav-list">
-        <li><a href="/equipamentos">Equipamentos para Locação</a></li>
-        <li><a href="/armazem">Armazém de Obra e EPIs</a></li>
-        <li><a href="/orcamento">Montar Romaneio de Orçamento</a></li>
+    <nav class="footer-nav" aria-labelledby="footer-nav-heading">
+      <h2 id="footer-nav-heading">Links rápidos</h2>
+      <ul>
+        <li><a href="/equipamentos">Equipamentos</a></li>
+        <li><a href="/armazem">Armazém e EPIs</a></li>
+        <li><a href="/orcamento">Orçamento</a></li>
         <li><a href="/empresa">Sobre a LocaMais</a></li>
-        <li><a href="/contato">Unidade e Rotas de Entrega</a></li>
+        <li><a href="/contato">Contato e rotas</a></li>
       </ul>
-    </div>
-
-    <div class="footer-col">
-      <h2>Informações Legais</h2>
-      <ul class="nav-list">
-        <li><a href="/termos-de-locacao">Condições Gerais de Locação</a></li>
-        <li><a href="/politica-de-privacidade">Política de Privacidade</a></li>
-      </ul>
-    </div>
+    </nav>
   </div>
 
   <div class="container footer-bottom">
-    <span>© {currentYear} {COMPANY.fullName}. Todos os direitos reservados.</span>
-    <span>Arruda, Recife, Pernambuco.</span>
+    <span>© {currentYear} {COMPANY.fullName}</span>
+    <nav class="footer-legal" aria-labelledby="footer-legal-heading">
+      <h2 id="footer-legal-heading">Informações Legais</h2>
+      <ul class="footer-legal-links" role="list">
+        {legalLinks.map(({ href, label }) => (
+          <li>
+            <a href={href} aria-current={href === currentPath ? 'page' : undefined}>{label}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
     <a class="footer-credit" href="https://vercuno.com.br/">
       <span>Feito por</span>
-      <img src="/brand/vercuno.svg" alt="Vercuno" width="527" height="103" loading="lazy" />
+      <img src="/brand/vercuno.svg" alt="Vercuno" width="527" height="103" />
     </a>
   </div>
 </footer>
 
 <style>
   .site-footer {
+    border-top: 2px solid var(--color-red);
     background: var(--color-carbon);
     color: var(--color-on-dark-muted);
-    border-top: 3px solid var(--color-red);
+    font-size: 0.875rem;
+    line-height: 1.5;
   }
 
   .footer-grid {
     display: grid;
-    grid-template-columns: 1.3fr 1.2fr 0.9fr 0.8fr;
-    gap: clamp(28px, 4vw, 52px);
-    padding-block: 56px;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 0.65fr);
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+    padding-block: 2rem;
   }
 
-  .footer-brand img {
+  .footer-logo {
+    display: inline-block;
+    vertical-align: top;
+  }
+
+  .footer-logo img {
     width: auto;
-    height: 38px;
-    margin-bottom: 18px;
+    height: 2.25rem;
   }
 
   .footer-brand p {
-    font-size: 0.92rem;
-    color: var(--color-on-dark-muted);
-    max-width: 34ch;
+    max-width: 30ch;
+    margin: 0.75rem 0 1rem;
   }
 
-  .footer-social {
+  .footer-actions,
+  .footer-contacts,
+  .footer-legal-links {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 18px;
+    align-items: center;
+    gap: 0.25rem 1rem;
   }
 
-  .social-link {
+  .footer-instagram,
+  .footer-credit {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    min-height: 40px;
-    padding: 8px 12px;
-    border: 1px solid var(--color-carbon-border);
-    border-radius: var(--radius-sm);
-    background: var(--color-carbon-elevated);
-    color: var(--color-white);
-    font-size: 0.82rem;
-    font-weight: 700;
-    text-decoration: none;
-    transition: border-color var(--transition-fast);
+    gap: 0.5rem;
+    min-height: 2.75rem;
   }
 
-  .social-link:hover {
-    border-color: var(--color-red);
-  }
-
-  .footer-col h2 {
-    margin: 0 0 18px;
+  .site-footer h2 {
+    margin: 0 0 0.75rem;
+    color: var(--color-on-dark);
     font-family: var(--font-body);
-    font-size: 0.78rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-white);
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: normal;
+    line-height: 1.5;
   }
 
-  .contact-list,
-  .nav-list {
-    display: grid;
-    gap: 10px;
+  .footer-unit address {
+    font-style: normal;
+  }
+
+  .footer-hours,
+  .footer-nav ul,
+  .footer-legal-links {
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 0.875rem;
   }
 
-  .contact-list li {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
+  .footer-hours {
+    margin-block: 0.5rem;
+  }
+
+  .footer-nav ul {
+    display: grid;
+    gap: 0.25rem 1rem;
   }
 
   .site-footer a {
-    color: inherit;
     text-decoration: none;
-    transition: color var(--transition-fast);
   }
 
   .site-footer a:hover {
-    color: var(--color-white);
+    color: var(--color-on-dark);
     text-decoration: underline;
+  }
+
+  .footer-nav a,
+  .footer-contacts a {
+    display: inline-block;
+    padding-block: 0.125rem;
+  }
+
+  .footer-legal h2 {
+    margin-bottom: 0;
+  }
+
+  .footer-legal-links a {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-block: 0.25rem;
+    text-decoration: underline;
+  }
+
+  .footer-legal-links a[aria-current='page'] {
+    color: var(--color-on-dark);
+    text-decoration: underline;
+  }
+
+  .footer-legal-links a:focus-visible {
+    outline-color: var(--color-red-on-dark);
   }
 
   .footer-bottom {
@@ -196,40 +212,43 @@ const waLink = buildWhatsAppDirectUrl(
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
-    padding-block: 20px;
+    gap: 0.25rem 1.25rem;
+    padding-block: 0.5rem;
     border-top: 1px solid var(--color-carbon-border);
-    font-size: 0.82rem;
-    color: var(--color-on-dark-muted);
-  }
-
-  .footer-credit {
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 44px;
+    font-size: 0.8125rem;
   }
 
   .footer-credit img {
-    width: 112px;
+    width: 5rem;
     height: auto;
     filter: brightness(0) invert(1);
   }
 
-  @media (max-width: 1020px) {
+  @media (max-width: 820px) {
     .footer-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+
+    .footer-brand {
+      grid-column: 1 / -1;
+    }
   }
 
-  @media (max-width: 600px) {
+  @media (max-width: 560px) {
     .footer-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
+      padding-block: 1.5rem;
+    }
+
+    .footer-nav ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .footer-bottom {
-      flex-direction: column;
-      align-items: flex-start;
+      display: grid;
+      justify-items: start;
+      row-gap: 0.5rem;
+      padding-block: 1rem 0.5rem;
     }
   }
 </style>

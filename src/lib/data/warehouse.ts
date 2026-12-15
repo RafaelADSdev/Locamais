@@ -282,7 +282,7 @@ export const WAREHOUSE_ITEMS: WarehouseItem[] = [
   },
 ];
 
-export function getWarehouseItemsBySlugs(slugs: string[]): WarehouseItem[] {
-  const bySlug = new Map(WAREHOUSE_ITEMS.map((item) => [item.slug, item]));
+export function getWarehouseItemsBySlugs(slugs: string[], items = WAREHOUSE_ITEMS): WarehouseItem[] {
+  const bySlug = new Map(items.map((item) => [item.slug, item]));
   return slugs.map((slug) => bySlug.get(slug)).filter((item): item is WarehouseItem => Boolean(item));
 }

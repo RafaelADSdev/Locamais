@@ -79,3 +79,22 @@ const schemaJson = JSON.stringify(buildLocalBusinessJsonLd());
     <QuoteDrawer />
   </body>
 </html>
+
+<script>
+  if ('IntersectionObserver' in window) {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const elements = document.querySelectorAll<HTMLElement>('[data-scroll-reveal]');
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        observer.unobserve(entry.target);
+
+        if (entry.boundingClientRect.top >= 0 && !reducedMotion.matches) {
+          entry.target.classList.add('is-revealed');
+        }
+      }
+    }, { rootMargin: '0px 0px -24px' });
+
+    elements.forEach((element) => observer.observe(element));
+  }
+</script>

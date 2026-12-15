@@ -433,3 +433,29 @@ p:last-child {
     animation-iteration-count: 1 !important;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  main h1 {
+    animation: content-enter 440ms var(--ease-out);
+  }
+
+  [data-scroll-reveal].is-revealed {
+    animation: content-enter 480ms var(--ease-out) var(--reveal-delay, 0ms) backwards;
+  }
+
+  [data-scroll-reveal="follow"] {
+    --reveal-delay: 65ms;
+  }
+
+  @keyframes content-enter {
+    from {
+      opacity: 0.6;
+      translate: 0 12px;
+    }
+
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+}
