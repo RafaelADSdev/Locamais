@@ -1,0 +1,31 @@
+---
+import AboutOperations from '@/components/home/AboutOperations.astro';
+import CtaBanner from '@/components/home/CtaBanner.astro';
+import EquipmentShowcase from '@/components/home/EquipmentShowcase.astro';
+import FeaturedMachineryBand from '@/components/home/FeaturedMachineryBand.astro';
+import HeroRequisition from '@/components/home/HeroRequisition.astro';
+import LogisticsCoverage from '@/components/home/LogisticsCoverage.astro';
+import OperationalStrip from '@/components/home/OperationalStrip.astro';
+import RentalProcess from '@/components/home/RentalProcess.astro';
+import SectorsServed from '@/components/home/SectorsServed.astro';
+import WarehouseSection from '@/components/home/WarehouseSection.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { COMPANY } from '@/lib/data/company';
+---
+
+<BaseLayout
+  title={`${COMPANY.fullName} | Locação de Maquinário e Armazém em Recife`}
+  description={COMPANY.description}
+  canonicalPath="/"
+>
+  <HeroRequisition />
+  <OperationalStrip />
+  <EquipmentShowcase />
+  <FeaturedMachineryBand />
+  <SectorsServed />
+  <WarehouseSection />
+  <AboutOperations />
+  <LogisticsCoverage />
+  <RentalProcess />
+  <CtaBanner />
+</BaseLayout>

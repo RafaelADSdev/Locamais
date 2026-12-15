@@ -1,0 +1,175 @@
+---
+import { Image } from 'astro:assets';
+import WarehouseItemCard from '@/components/catalogo/WarehouseItemCard.astro';
+import ButtonLink from '@/components/ui/ButtonLink.astro';
+import { WAREHOUSE_AISLE_IMAGE } from '@/lib/data/media';
+import { WAREHOUSE_DEPARTMENTS, WAREHOUSE_ITEMS } from '@/lib/data/warehouse';
+
+const deptMap = new Map(WAREHOUSE_DEPARTMENTS.map((d) => [d.slug, d]));
+const featuredItems = WAREHOUSE_ITEMS.filter((item) => item.featuredOnHome).slice(0, 3);
+---
+
+<section class="section section--paper" id="armazem" aria-labelledby="warehouse-title">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2 id="warehouse-title">Armazém completo junto à frota de locação.</h2>
+        <div class="section-tag-row">
+          <span class="stream-badge stream-badge--armazem">Armazém e EPIs</span>
+          <ButtonLink href="/armazem" variant="ghost" icon="arrow-right">
+            Abrir todos os 5 corredores do armazém
+          </ButtonLink>
+        </div>
+      </div>
+      <p>
+        Inclua discos diamantados, cintos NR-18, extensões e carrinhos de mão no mesmo pedido das
+        máquinas e evite duas viagens de compra.
+      </p>
+    </div>
+
+    <div class="warehouse-overview">
+      <div class="warehouse-photo">
+        <Image
+          src={WAREHOUSE_AISLE_IMAGE}
+          widths={[480, 840, 1200]}
+          sizes="(max-width: 920px) 100vw, 46vw"
+          alt="Corredor do armazém LocaMais com discos diamantados, capacetes de segurança, luvas e carrinhos de mão"
+          loading="eager"
+        />
+      </div>
+
+      <div class="warehouse-corridors">
+        <ul class="corridor-list">
+          {
+            WAREHOUSE_DEPARTMENTS.map((dept) => (
+              <li>
+                <a href={`/armazem#${dept.slug}`} class="corridor-link">
+                  <div class="corridor-copy">
+                    <h3>{dept.title}</h3>
+                    <p>{dept.summary}</p>
+                  </div>
+                  <span class="stream-badge stream-badge--bay tabular">{dept.corridorCode}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+
+    <div class="warehouse-featured-grid">
+      {
+        featuredItems.map((item) => {
+          const dept = deptMap.get(item.departmentSlug);
+          return (
+            <WarehouseItemCard
+              item={item}
+              departmentTitle={dept?.title ?? 'Armazém'}
+              corridorCode={dept?.corridorCode ?? 'CORREDOR'}
+            />
+          );
+        })
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .warehouse-overview {
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    gap: 24px;
+    margin-bottom: 28px;
+  }
+
+  .warehouse-photo {
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-line);
+    background: var(--color-carbon);
+    min-height: 320px;
+  }
+
+  .warehouse-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .corridor-list {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    background: var(--color-white);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+
+  .corridor-list li + li {
+    border-top: 1px solid var(--color-line);
+  }
+
+  .corridor-link {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: 15px 18px;
+    text-decoration: none;
+    transition: background-color var(--transition-fast);
+  }
+
+  .corridor-link:hover {
+    background: var(--color-paper);
+  }
+
+  .corridor-copy h3 {
+    margin: 2px 0 4px;
+    font-size: 1.06rem;
+    color: var(--color-carbon);
+  }
+
+  .corridor-copy p {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--color-ink-muted);
+  }
+
+  .warehouse-featured-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  @media (max-width: 960px) {
+    .warehouse-overview {
+      grid-template-columns: 1fr;
+    }
+
+    .warehouse-featured-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 600px) {
+    .warehouse-photo {
+      aspect-ratio: 16 / 9;
+      min-height: 0;
+    }
+
+    .warehouse-featured-grid {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .corridor-link {
+      grid-template-columns: 1fr;
+      justify-items: start;
+      gap: 6px;
+      padding: 12px 14px;
+    }
+  }
+</style>

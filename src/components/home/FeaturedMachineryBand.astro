@@ -1,0 +1,58 @@
+---
+import EquipmentCard from '@/components/catalogo/EquipmentCard.astro';
+import ButtonLink from '@/components/ui/ButtonLink.astro';
+import { EQUIPMENT_CATEGORIES, EQUIPMENT_ITEMS } from '@/lib/data/equipment';
+
+const categoryMap = new Map(EQUIPMENT_CATEGORIES.map((c) => [c.slug, c.title]));
+const featuredMachines = EQUIPMENT_ITEMS.filter((item) => item.featuredOnHome).slice(0, 3);
+---
+
+<section class="section section--paper" aria-labelledby="featured-machines-title">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2 id="featured-machines-title">Equipamentos mais requisitados para saída imediata.</h2>
+        <div class="section-tag-row">
+          <ButtonLink href="/equipamentos" variant="ghost" icon="arrow-right">
+            Ver todos os {EQUIPMENT_ITEMS.length} modelos disponíveis
+          </ButtonLink>
+        </div>
+      </div>
+      <p>
+        Adicione os modelos principais direto ao romaneio ou abra o catálogo completo para filtrar
+        por linha e alimentação.
+      </p>
+    </div>
+
+    <div class="featured-grid">
+      {
+        featuredMachines.map((item) => (
+          <EquipmentCard
+            item={item}
+            categoryTitle={categoryMap.get(item.categorySlug) ?? 'Locação'}
+          />
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .featured-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  @media (max-width: 1000px) {
+    .featured-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 620px) {
+    .featured-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

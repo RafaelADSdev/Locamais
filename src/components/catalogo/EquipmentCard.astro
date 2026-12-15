@@ -1,0 +1,180 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+import { RENTAL_PERIOD_LABELS } from '@/lib/data/equipment';
+import type { EquipmentItem } from '@/lib/types/catalog';
+
+interface Props {
+  item: EquipmentItem;
+  categoryTitle: string;
+}
+
+const { item, categoryTitle } = Astro.props;
+
+const quotePayload = JSON.stringify({
+  id: item.id,
+  stream: 'locacao',
+  code: item.code,
+  name: item.name,
+  categoryLabel: categoryTitle,
+  specLabel: `${item.powerLabel} · ${item.capacityOrPower}`,
+  unitLabel: 'unid.',
+  rentalPeriod: item.defaultPeriod,
+});
+---
+
+<article class="eq-card" data-eq-card data-category={item.categorySlug} data-power={item.powerType}>
+  <div class="eq-card-head">
+    <h3>{item.name}</h3>
+    <div class="eq-card-badges">
+      <span class="stream-badge stream-badge--locacao">Locação</span>
+      <span class="eq-code tabular">{item.code}</span>
+    </div>
+  </div>
+
+  <p class="eq-app">{item.application}</p>
+
+  <dl class="eq-specs">
+    <div>
+      <dt>Alimentação</dt>
+      <dd>{item.powerLabel}</dd>
+    </div>
+    <div>
+      <dt>Capacidade</dt>
+      <dd class="tabular">{item.capacityOrPower}</dd>
+    </div>
+    <div>
+      <dt>Operação</dt>
+      <dd>{item.weightOrReach}</dd>
+    </div>
+  </dl>
+
+  <div class="eq-card-actions">
+    <span class="eq-period-note">
+      Ciclo sugerido: <strong>{RENTAL_PERIOD_LABELS[item.defaultPeriod]}</strong>
+    </span>
+    <button
+      type="button"
+      class="eq-add-btn"
+      data-add-quote-item={quotePayload}
+    >
+      <Icon name="plus" size={16} />
+      <span>Adicionar ao romaneio</span>
+    </button>
+  </div>
+</article>
+
+<style>
+  .eq-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+    background: var(--color-white);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  }
+
+  .eq-card[hidden] {
+    display: none;
+  }
+
+  .eq-card:hover {
+    border-color: var(--color-carbon);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .eq-card-head h3 {
+    margin: 0 0 8px;
+    font-size: 1.22rem;
+    color: var(--color-carbon);
+  }
+
+  .eq-card-badges {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .eq-code {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--color-ink-muted);
+    letter-spacing: 0.04em;
+  }
+
+  .eq-app {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--color-ink-muted);
+  }
+
+  .eq-specs {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .eq-specs > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding-block: 8px;
+    border-bottom: 1px solid var(--color-line);
+    font-size: 0.82rem;
+  }
+
+  .eq-specs dt {
+    color: var(--color-ink-muted);
+    font-weight: 600;
+  }
+
+  .eq-specs dd {
+    margin: 0;
+    text-align: right;
+    font-weight: 700;
+    color: var(--color-carbon);
+  }
+
+  .eq-card-actions {
+    margin-top: auto;
+    display: grid;
+    gap: 10px;
+    padding-top: 4px;
+  }
+
+  .eq-period-note {
+    font-size: 0.8rem;
+    color: var(--color-ink-muted);
+  }
+
+  .eq-period-note strong {
+    color: var(--color-carbon);
+  }
+
+  .eq-add-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-carbon);
+    background: var(--color-carbon);
+    color: var(--color-white);
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color var(--transition-fast), border-color var(--transition-fast);
+  }
+
+  .eq-add-btn:hover {
+    background: var(--color-red);
+    border-color: var(--color-red);
+  }
+</style>

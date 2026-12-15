@@ -1,0 +1,308 @@
+---
+import { Image } from 'astro:assets';
+import ButtonLink from '@/components/ui/ButtonLink.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { EQUIPMENT_CATEGORIES, EQUIPMENT_ITEMS } from '@/lib/data/equipment';
+import { EQUIPMENT_CATEGORY_IMAGES } from '@/lib/data/media';
+
+const featuredByCategory = EQUIPMENT_CATEGORIES.map((category) => {
+  const count = EQUIPMENT_ITEMS.filter((eq) => eq.categorySlug === category.slug).length;
+  const powerSet = Array.from(
+    new Set(
+      EQUIPMENT_ITEMS.filter((eq) => eq.categorySlug === category.slug).map((eq) => eq.powerType),
+    ),
+  );
+  return {
+    ...category,
+    count,
+    powerAttr: powerSet.join(' '),
+  };
+});
+---
+
+<section class="section section--white" id="linhas-locacao" aria-labelledby="lines-title">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2 id="lines-title">Oito frentes de maquinário para cada etapa da obra.</h2>
+        <div class="section-tag-row">
+          <span class="stream-badge stream-badge--locacao">Frota de Locação</span>
+          <ButtonLink href="/equipamentos" variant="ghost" icon="arrow-right">
+            Ver catálogo completo de equipamentos
+          </ButtonLink>
+        </div>
+      </div>
+      <p>
+        Filtre por tipo de alimentação no canteiro e acesse a ficha técnica completa de cada linha.
+      </p>
+    </div>
+
+    <div class="line-filters" role="group" aria-label="Filtrar linhas por alimentação" data-line-filters>
+      <button type="button" data-power-filter="all" aria-pressed="true">Todas as linhas (8)</button>
+      <button type="button" data-power-filter="220v" aria-pressed="false">Elétricas 220V</button>
+      <button type="button" data-power-filter="combustao" aria-pressed="false">Combustão</button>
+      <button type="button" data-power-filter="estrutural" aria-pressed="false">Estrutural / Acesso</button>
+    </div>
+
+    <p class="sr-only" aria-live="polite" data-line-status>8 linhas exibidas</p>
+
+    <div class="lines-grid" data-lines-grid>
+      {
+        featuredByCategory.map((category) => (
+          <article
+            class="line-card"
+            data-line-card
+            data-powers={category.powerAttr}
+          >
+            <a href={`/equipamentos/${category.slug}`} class="line-link">
+              <div class="line-media">
+                <Image
+                  src={EQUIPMENT_CATEGORY_IMAGES[category.imageKey]}
+                  widths={[360, 680]}
+                  sizes="(max-width: 640px) 100vw, (max-width: 1020px) 48vw, 24vw"
+                  alt={category.imageAlt}
+                  loading="eager"
+                />
+              </div>
+              <div class="line-body">
+                <h3>{category.title}</h3>
+                <p>{category.summary}</p>
+                <div class="line-meta">
+                  <span class="stream-badge stream-badge--bay tabular">{category.bayCode}</span>
+                  <span class="line-cta">
+                    <span>{category.count} modelos</span>
+                    <Icon name="arrow-up-right" size={16} />
+                  </span>
+                </div>
+              </div>
+            </a>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<script>
+  const filterWrap = document.querySelector('[data-line-filters]');
+  const cards = Array.from(document.querySelectorAll('[data-line-card]')) as HTMLElement[];
+  const statusEl = document.querySelector('[data-line-status]');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let generation = 0;
+
+  function matchesFilter(card: HTMLElement, filter: string): boolean {
+    if (filter === 'all') return true;
+    const powers = (card.dataset.powers ?? '').split(' ');
+    return powers.includes(filter);
+  }
+
+  async function applyFilter(filter: string) {
+    const token = ++generation;
+    const beforeRects = new Map(cards.map((card) => [card, card.getBoundingClientRect()]));
+
+    cards.forEach((card) => {
+      card.hidden = !matchesFilter(card, filter);
+    });
+
+    const visibleCount = cards.filter((card) => !card.hidden).length;
+    if (statusEl) {
+      statusEl.textContent = `${visibleCount} ${visibleCount === 1 ? 'linha exibida' : 'linhas exibidas'}`;
+    }
+
+    if (reducedMotion.matches) return;
+
+    cards.forEach((card) => {
+      if (card.hidden || token !== generation) return;
+      const before = beforeRects.get(card);
+      const after = card.getBoundingClientRect();
+      if (!before || before.width === 0) {
+        card.animate(
+          [
+            { opacity: 0.4, transform: 'translateY(10px)' },
+            { opacity: 1, transform: 'translateY(0)' },
+          ],
+          { duration: 280, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+        );
+        return;
+      }
+      const dx = before.left - after.left;
+      const dy = before.top - after.top;
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+        card.animate(
+          [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
+          { duration: 360, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+        );
+      }
+    });
+  }
+
+  filterWrap?.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement | null)?.closest(
+      'button[data-power-filter]',
+    ) as HTMLButtonElement | null;
+    if (!button) return;
+    const filter = button.dataset.powerFilter ?? 'all';
+    filterWrap.querySelectorAll('button[data-power-filter]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn === button));
+    });
+    applyFilter(filter);
+  });
+</script>
+
+<style>
+  .line-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  .line-filters button {
+    min-height: 42px;
+    padding: 8px 15px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-line);
+    background: var(--color-paper);
+    color: var(--color-carbon);
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+  }
+
+  .line-filters button:hover {
+    border-color: var(--color-carbon);
+  }
+
+  .line-filters button[aria-pressed='true'] {
+    background: var(--color-carbon);
+    border-color: var(--color-carbon);
+    color: var(--color-white);
+  }
+
+  .lines-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .line-card {
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    background: var(--color-white);
+    overflow: hidden;
+    transition: border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+  }
+
+  .line-card[hidden] {
+    display: none;
+  }
+
+  .line-card:hover {
+    border-color: var(--color-carbon);
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .line-link {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    text-decoration: none;
+  }
+
+  .line-media {
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+    background: var(--color-paper-alt);
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .line-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 420ms var(--ease-out);
+  }
+
+  .line-card:hover .line-media img {
+    transform: scale(1.03);
+  }
+
+  .line-body {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+  }
+
+  .line-body h3 {
+    margin: 0;
+    font-size: 1.15rem;
+    color: var(--color-carbon);
+  }
+
+  .line-body p {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--color-ink-muted);
+  }
+
+  .line-meta {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--color-line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .line-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: var(--color-red-ink);
+  }
+
+  @media (max-width: 1080px) {
+    .lines-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 600px) {
+    .lines-grid {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .line-link {
+      display: grid;
+      grid-template-columns: 112px minmax(0, 1fr);
+      align-items: stretch;
+    }
+
+    .line-media {
+      aspect-ratio: auto;
+      min-height: 112px;
+      border-bottom: 0;
+      border-right: 1px solid var(--color-line);
+    }
+
+    .line-body {
+      padding: 12px 14px;
+      gap: 6px;
+    }
+
+    .line-body p {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  }
+</style>

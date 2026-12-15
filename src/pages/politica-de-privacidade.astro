@@ -1,0 +1,74 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { COMPANY } from '@/lib/data/company';
+---
+
+<BaseLayout
+  title="Política de Privacidade | LocaMais"
+  description="Como a LocaMais trata dados locais de navegação e informações compartilhadas via orçamento no WhatsApp."
+  canonicalPath="/politica-de-privacidade"
+>
+  <section class="legal-hero">
+    <div class="container">
+      <h1>Política de Privacidade</h1>
+      <p>Transparência sobre o funcionamento deste site e dos dados informados nas cotações.</p>
+    </div>
+  </section>
+
+  <section class="section section--paper">
+    <div class="container legal-content">
+      <h2>1. Armazenamento local do romaneio</h2>
+      <p>
+        Os itens adicionados ao seu romaneio e os dados preenchidos na tela de orçamento ficam
+        salvos apenas no armazenamento local do seu navegador (`localStorage`) para que a lista não
+        se perca enquanto você navega entre páginas.
+      </p>
+
+      <h2>2. Envio voluntário pelo WhatsApp</h2>
+      <p>
+        Nenhuma informação é enviada a servidores terceiros automaticamente pelo site. O conteúdo
+        do romaneio só é compartilhado quando você decide clicar no botão de envio para o WhatsApp
+        comercial da {COMPANY.brandName} ({COMPANY.whatsappDisplay}).
+      </p>
+
+      <h2>3. Canal para dúvidas sobre dados cadastrais</h2>
+      <p>
+        Para atualizar ou solicitar exclusão de documentos cadastrais enviados em atendimentos
+        comerciais, entre em contato pelo telefone {COMPANY.phoneDisplay} ou presencialmente na{' '}
+        {COMPANY.fullAddress}.
+      </p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .legal-hero {
+    background: var(--color-carbon);
+    color: var(--color-white);
+    padding-block: 42px;
+  }
+
+  .legal-hero h1 {
+    color: var(--color-white);
+    margin: 0 0 10px;
+  }
+
+  .legal-hero p {
+    margin: 0;
+    color: var(--color-on-dark-muted);
+  }
+
+  .legal-content {
+    display: grid;
+    gap: 10px;
+  }
+
+  .legal-content h2 {
+    margin-top: 20px;
+    font-size: 1.35rem;
+  }
+
+  .legal-content p {
+    color: var(--color-ink-muted);
+  }
+</style>

@@ -1,0 +1,155 @@
+---
+import ButtonLink from '@/components/ui/ButtonLink.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { COMPANY } from '@/lib/data/company';
+
+const pillars = [
+  {
+    icon: 'wrench' as const,
+    title: 'Manutenção preventiva e conferência em bancada',
+    description:
+      'Cada betoneira, martelete e compactador passa por revisão elétrica, mecânica e de cabos antes de voltar à área de expedição.',
+  },
+  {
+    icon: 'shield' as const,
+    title: 'Substituição técnica assistida para não travar a frente',
+    description:
+      'Se alguma máquina apresentar falha operacional dentro do contrato, priorizamos orientação direta ou troca ágil para manter a produtividade.',
+  },
+  {
+    icon: 'package' as const,
+    title: 'Zero capital parado e reposição de armazém no ato',
+    description:
+      'Alugue pelo prazo exato da etapa e inclua discos, extensões e EPIs no mesmo envio, sem custo de oficina ou estoque ocioso.',
+  },
+];
+---
+
+<section class="section section--carbon about-band" aria-labelledby="about-title">
+  <svg class="about-brand-motif" viewBox="0 0 260 260" fill="none" aria-hidden="true">
+    <g transform="translate(20 20) skewX(-9)">
+      <path d="M0 0H58V146H212V206H30L0 176Z" stroke="rgba(255,255,255,0.10)" stroke-width="2" />
+      <path fill="#E30606" opacity="0.22" d="M116 0H164V38H202V86H164V124H116V86H78V38H116Z" />
+    </g>
+  </svg>
+  <div class="container about-grid">
+    <div class="about-copy">
+      <h2 id="about-title">Frota mantida em dia para manter a produtividade da sua obra.</h2>
+      <p>
+        Sediada na {COMPANY.streetAddress}, no {COMPANY.neighborhood}, a {COMPANY.brandName} atende
+        obras residenciais, reformas comerciais e construtoras em {COMPANY.city} e Região
+        Metropolitana com atendimento direto e romaneio transparente.
+      </p>
+      <p>
+        Em vez de imobilizar capital com compra e manutenção de ferramentas, sua equipe recebe
+        equipamentos revisados e já abastece o canteiro com os insumos certos no mesmo pedido.
+      </p>
+
+      <div class="about-cta">
+        <ButtonLink href="/empresa" variant="light" icon="arrow-right">
+          Conhecer a estrutura LocaMais
+        </ButtonLink>
+      </div>
+    </div>
+
+    <div class="about-pillars">
+      {
+        pillars.map((pillar) => (
+          <article class="pillar-item">
+            <div class="pillar-icon">
+              <Icon name={pillar.icon} size={22} />
+            </div>
+            <div>
+              <h3>{pillar.title}</h3>
+              <p>{pillar.description}</p>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .about-band {
+    position: relative;
+    overflow: hidden;
+    border-top: 2px solid var(--color-red);
+    border-bottom: 1px solid var(--color-carbon-border);
+  }
+
+  .about-brand-motif {
+    position: absolute;
+    left: -24px;
+    bottom: -24px;
+    width: 220px;
+    height: 220px;
+    pointer-events: none;
+  }
+
+  .about-grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    align-items: start;
+    gap: clamp(28px, 5vw, 64px);
+  }
+
+  .about-copy h2 {
+    margin-top: 0;
+    margin-bottom: 18px;
+  }
+
+  .about-copy p {
+    color: var(--color-on-dark-muted);
+    font-size: 0.96rem;
+  }
+
+  .about-cta {
+    margin-top: 24px;
+  }
+
+  .about-pillars {
+    display: grid;
+    gap: 14px;
+  }
+
+  .pillar-item {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 16px;
+    padding: 20px;
+    border-radius: var(--radius-md);
+    background: var(--color-carbon-elevated);
+    border: 1px solid var(--color-carbon-border);
+  }
+
+  .pillar-icon {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius-sm);
+    background: var(--color-red);
+    color: var(--color-white);
+  }
+
+  .pillar-item h3 {
+    margin: 2px 0 6px;
+    font-size: 1.12rem;
+    color: var(--color-white);
+  }
+
+  .pillar-item p {
+    margin: 0;
+    font-size: 0.86rem;
+    color: var(--color-on-dark-muted);
+  }
+
+  @media (max-width: 900px) {
+    .about-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

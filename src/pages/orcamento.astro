@@ -1,0 +1,44 @@
+---
+import QuoteWorkspace from '@/components/orcamento/QuoteWorkspace.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Meu Romaneio de Orçamento | LocaMais Recife"
+  description="Revise equipamentos de locação e itens do armazém selecionados, defina períodos e envie o romaneio estruturado ao WhatsApp da LocaMais."
+  canonicalPath="/orcamento"
+>
+  <section class="quote-hero">
+    <div class="container">
+      <h1>Montar Romaneio de Orçamento</h1>
+      <p>
+        Ajuste quantidades, períodos de locação e endereço de entrega para disparar sua cotação
+        direto para o atendimento comercial da LocaMais.
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--paper">
+    <div class="container">
+      <QuoteWorkspace />
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .quote-hero {
+    background: var(--color-carbon);
+    color: var(--color-white);
+    padding-block: clamp(32px, 4.5vw, 52px);
+  }
+
+  .quote-hero h1 {
+    color: var(--color-white);
+    margin: 0 0 10px;
+  }
+
+  .quote-hero p {
+    margin: 0;
+    color: var(--color-on-dark-muted);
+  }
+</style>

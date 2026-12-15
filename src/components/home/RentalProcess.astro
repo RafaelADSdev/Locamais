@@ -1,0 +1,84 @@
+---
+import { RENTAL_PROCESS_STEPS } from '@/lib/data/company';
+---
+
+<section class="section section--paper" id="como-funciona" aria-labelledby="process-title">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2 id="process-title">Como funciona a locação e retirada na LocaMais.</h2>
+      </div>
+      <p>
+        Quatro passos diretos para confirmar equipamentos, insumos e prazo de entrega pelo WhatsApp.
+      </p>
+    </div>
+
+    <ol class="steps-grid">
+      {
+        RENTAL_PROCESS_STEPS.map((item) => (
+          <li class="step-card">
+            <h3>{item.title}</h3>
+            <p>{item.description}</p>
+            <span class="step-order tabular">Etapa {item.step}</span>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<style>
+  .steps-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .step-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-line);
+    background: var(--color-white);
+  }
+
+  .step-card h3 {
+    margin: 2px 0 4px;
+    font-size: 1.15rem;
+    color: var(--color-carbon);
+  }
+
+  .step-card p {
+    margin: 0;
+    font-size: 0.86rem;
+    color: var(--color-ink-muted);
+  }
+
+  .step-order {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--color-line);
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-red-ink);
+  }
+
+  @media (max-width: 980px) {
+    .steps-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 560px) {
+    .steps-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

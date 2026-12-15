@@ -1,0 +1,315 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+import { buildWhatsAppDirectUrl } from '@/lib/data/company';
+
+interface Props {
+  currentPath: string;
+}
+
+const { currentPath } = Astro.props;
+
+const navLinks = [
+  { href: '/equipamentos', label: 'Equipamentos' },
+  { href: '/armazem', label: 'Armazém' },
+  { href: '/empresa', label: 'Empresa' },
+  { href: '/contato', label: 'Contato' },
+];
+
+const quickWhatsAppUrl = buildWhatsAppDirectUrl(
+  'Olá! Gostaria de solicitar um orçamento de locação e materiais com a LocaMais.',
+);
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand-link" href="/" aria-label="LocaMais Equipamentos e Armazém — página inicial">
+      <img
+        src="/brand/locamais-logo-white.svg"
+        alt="LocaMais Equipamentos"
+        width="188"
+        height="36"
+        decoding="async"
+      />
+    </a>
+
+    <nav id="main-nav" class="main-nav" aria-label="Navegação principal" data-main-nav>
+      <ul>
+        {
+          navLinks.map((link) => {
+            const isActive =
+              currentPath === link.href ||
+              (link.href !== '/' && currentPath.startsWith(`${link.href}/`));
+            return (
+              <li>
+                <a href={link.href} aria-current={isActive ? 'page' : undefined}>
+                  {link.label}
+                </a>
+              </li>
+            );
+          })
+        }
+      </ul>
+    </nav>
+
+    <div class="header-actions">
+      <button
+        type="button"
+        class="manifest-trigger"
+        data-open-quote-drawer
+        aria-label="Abrir lista de orçamento"
+      >
+        <Icon name="clipboard" size={18} />
+        <span class="manifest-trigger-label">Romaneio</span>
+        <span class="manifest-count tabular" data-quote-count>0</span>
+      </button>
+
+      <a
+        class="header-wa-btn"
+        href={quickWhatsAppUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <Icon name="whatsapp" size={17} />
+        <span>Orçar agora</span>
+      </a>
+
+      <button
+        type="button"
+        class="menu-toggle"
+        aria-expanded="false"
+        aria-controls="main-nav"
+        aria-label="Abrir menu de navegação"
+        data-menu-toggle
+      >
+        <span data-menu-open-icon><Icon name="menu" size={22} /></span>
+        <span data-menu-close-icon hidden><Icon name="x" size={22} /></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<script>
+  const toggleBtn = document.querySelector('[data-menu-toggle]');
+  const nav = document.querySelector('[data-main-nav]');
+  const openIcon = document.querySelector('[data-menu-open-icon]');
+  const closeIcon = document.querySelector('[data-menu-close-icon]');
+
+  function closeMenu() {
+    if (!(toggleBtn instanceof HTMLButtonElement) || !(nav instanceof HTMLElement)) return;
+    toggleBtn.setAttribute('aria-expanded', 'false');
+    nav.classList.remove('is-open');
+    document.body.classList.remove('nav-open');
+    openIcon?.removeAttribute('hidden');
+    closeIcon?.setAttribute('hidden', '');
+  }
+
+  toggleBtn?.addEventListener('click', () => {
+    if (!(toggleBtn instanceof HTMLButtonElement) || !(nav instanceof HTMLElement)) return;
+    const isExpanded = toggleBtn.getAttribute('aria-expanded') === 'true';
+    const next = !isExpanded;
+    toggleBtn.setAttribute('aria-expanded', String(next));
+    nav.classList.toggle('is-open', next);
+    document.body.classList.toggle('nav-open', next);
+    if (next) {
+      openIcon?.setAttribute('hidden', '');
+      closeIcon?.removeAttribute('hidden');
+    } else {
+      openIcon?.removeAttribute('hidden');
+      closeIcon?.setAttribute('hidden', '');
+    }
+  });
+
+  nav?.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', closeMenu);
+  });
+
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeMenu();
+  });
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 80;
+    background: var(--color-carbon);
+    border-bottom: 1px solid var(--color-carbon-border);
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    min-height: 72px;
+  }
+
+  .brand-link {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    padding-block: 6px;
+  }
+
+  .brand-link img {
+    width: auto;
+    height: 36px;
+  }
+
+  .main-nav ul {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .main-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 2px;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--color-on-dark-muted);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+    transition: color var(--transition-fast), border-color var(--transition-fast);
+  }
+
+  .main-nav a:hover,
+  .main-nav a[aria-current='page'] {
+    color: var(--color-white);
+    border-bottom-color: var(--color-red);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .manifest-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-carbon-border);
+    background: var(--color-carbon-elevated);
+    color: var(--color-white);
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color var(--transition-fast), background-color var(--transition-fast);
+  }
+
+  .manifest-trigger:hover {
+    border-color: var(--color-red);
+    background: #222228;
+  }
+
+  .manifest-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 24px;
+    height: 24px;
+    padding-inline: 6px;
+    border-radius: var(--radius-xs);
+    background: var(--color-red);
+    color: var(--color-white);
+    font-size: 0.78rem;
+    font-weight: 800;
+  }
+
+  .header-wa-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 16px;
+    border-radius: var(--radius-sm);
+    background: var(--color-red);
+    color: var(--color-white);
+    font-size: 0.85rem;
+    font-weight: 800;
+    text-decoration: none;
+    transition: background-color var(--transition-fast);
+  }
+
+  .header-wa-btn:hover {
+    background: var(--color-red-hover);
+  }
+
+  .menu-toggle {
+    display: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-carbon-border);
+    background: var(--color-carbon-elevated);
+    color: var(--color-white);
+    cursor: pointer;
+  }
+
+  @media (max-width: 980px) {
+    .site-header {
+      position: relative;
+    }
+
+    .menu-toggle {
+      display: grid;
+    }
+
+    .header-wa-btn {
+      display: none;
+    }
+
+    .main-nav {
+      position: fixed;
+      top: 73px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 24px 20px;
+      background: var(--color-carbon);
+      border-top: 1px solid var(--color-carbon-border);
+      display: none;
+    }
+
+    .main-nav.is-open {
+      display: block;
+    }
+
+    .main-nav ul {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+    }
+
+    .main-nav a {
+      width: 100%;
+      padding-block: 16px;
+      font-size: 1.05rem;
+      border-bottom: 1px solid var(--color-carbon-border);
+    }
+  }
+
+  @media (max-width: 520px) {
+    .brand-link img {
+      height: 29px;
+    }
+
+    .manifest-trigger-label {
+      display: none;
+    }
+
+    .manifest-trigger {
+      padding-inline: 10px;
+    }
+  }
+</style>

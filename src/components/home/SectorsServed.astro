@@ -1,0 +1,191 @@
+---
+import { Image } from 'astro:assets';
+import Icon from '@/components/ui/Icon.astro';
+import { EQUIPMENT_CATEGORY_IMAGES } from '@/lib/data/media';
+
+const sectors = [
+  {
+    title: 'Edificações Prediais e Condomínios',
+    badge: 'Obras Verticais',
+    description:
+      'Escoramento metálico regulável, betoneiras 400 L, guinchos de coluna, torres de andaime e cintos NR-18 para obra contínua.',
+    href: '/equipamentos/escoramento',
+    image: EQUIPMENT_CATEGORY_IMAGES.escoramento,
+    imageAlt: 'Escoras metálicas reguláveis sustentando laje em obra predial',
+  },
+  {
+    title: 'Infraestrutura Urbana, Drenagem e Piso',
+    badge: 'Solo e Terraplenagem',
+    description:
+      'Compactadores sapo, placas vibratórias, cortadoras de piso, motobombas lameiras de 3 polegadas e geradores para frentes sem rede.',
+    href: '/equipamentos/compactacao',
+    image: EQUIPMENT_CATEGORY_IMAGES.compactacao,
+    imageAlt: 'Compactador de solo tipo sapo e placa vibratória preparados para obra',
+  },
+  {
+    title: 'Galpões, Indústria e Logística (Recife e Suape)',
+    badge: 'Operação Industrial',
+    description:
+      'Demolição pesada de 30 kg, solda inversora 250A, paleteiras hidráulicas de 2.500 kg e reposição ágil de discos e EPIs.',
+    href: '/equipamentos/elevacao-e-movimentacao',
+    image: EQUIPMENT_CATEGORY_IMAGES['elevacao-e-movimentacao'],
+    imageAlt: 'Guincho elétrico e paleteira hidráulica em área logística de canteiro',
+  },
+  {
+    title: 'Reformas Comerciais e Residenciais Ágeis',
+    badge: 'CPF e CNPJ',
+    description:
+      'Locação por diária ou semana com serras mármore, marteletes de 16 kg, lavadoras e ferramentas de acabamento no mesmo despacho.',
+    href: '/equipamentos/ferramentas-eletricas',
+    image: EQUIPMENT_CATEGORY_IMAGES['ferramentas-eletricas'],
+    imageAlt: 'Bancada com ferramentas elétricas de corte, perfuração e solda',
+  },
+];
+---
+
+<section class="section section--white" id="setores" aria-labelledby="sectors-title">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2 id="sectors-title">Segmentos atendidos em Recife e Região Metropolitana.</h2>
+      </div>
+      <p>
+        Configuramos máquinas e suprimentos conforme o porte do canteiro, do pequeno reparo à
+        mobilização contínua de construtoras e galpões.
+      </p>
+    </div>
+
+    <div class="sectors-grid">
+      {
+        sectors.map((sector) => (
+          <article class="sector-card">
+            <a href={sector.href} class="sector-link">
+              <div class="sector-media">
+                <Image
+                  src={sector.image}
+                  widths={[420, 760]}
+                  sizes="(max-width: 720px) 100vw, 48vw"
+                  alt={sector.imageAlt}
+                  loading="eager"
+                />
+              </div>
+              <div class="sector-body">
+                <h3>{sector.title}</h3>
+                <p>{sector.description}</p>
+                <div class="sector-foot">
+                  <span class="stream-badge stream-badge--bay">{sector.badge}</span>
+                  <span class="sector-cta">
+                    <span>Ver linha</span>
+                    <Icon name="arrow-up-right" size={16} />
+                  </span>
+                </div>
+              </div>
+            </a>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .sectors-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .sector-card {
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    background: var(--color-paper);
+    overflow: hidden;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  }
+
+  .sector-card:hover {
+    border-color: var(--color-carbon);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .sector-link {
+    display: grid;
+    grid-template-columns: minmax(170px, 0.85fr) minmax(0, 1.15fr);
+    height: 100%;
+    text-decoration: none;
+  }
+
+  .sector-media {
+    min-height: 210px;
+    background: var(--color-carbon);
+    overflow: hidden;
+  }
+
+  .sector-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .sector-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px;
+    background: var(--color-white);
+  }
+
+  .sector-body h3 {
+    margin: 0;
+    font-size: 1.18rem;
+    color: var(--color-carbon);
+  }
+
+  .sector-body p {
+    margin: 0;
+    font-size: 0.86rem;
+    color: var(--color-ink-muted);
+  }
+
+  .sector-foot {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--color-line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .sector-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: var(--color-red-ink);
+  }
+
+  @media (max-width: 960px) {
+    .sectors-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .sector-link {
+      grid-template-columns: 1fr;
+    }
+
+    .sector-media {
+      aspect-ratio: 16 / 9;
+      min-height: 0;
+    }
+
+    .sector-body {
+      padding: 16px;
+      gap: 8px;
+    }
+  }
+</style>

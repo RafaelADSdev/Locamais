@@ -1,0 +1,683 @@
+---
+import { Image } from 'astro:assets';
+import ButtonLink from '@/components/ui/ButtonLink.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { COMPANY, LOGISTICS_ZONES, buildWhatsAppDirectUrl } from '@/lib/data/company';
+import { EQUIPMENT_CATEGORIES, EQUIPMENT_ITEMS } from '@/lib/data/equipment';
+import { HERO_DEPOT_IMAGE } from '@/lib/data/media';
+import { WAREHOUSE_DEPARTMENTS, WAREHOUSE_ITEMS } from '@/lib/data/warehouse';
+import { WORK_STAGES } from '@/lib/data/work-stages';
+
+const categoryMap = new Map(EQUIPMENT_CATEGORIES.map((c) => [c.slug, c.title]));
+const deptMap = new Map(WAREHOUSE_DEPARTMENTS.map((d) => [d.slug, d.title]));
+const eqById = new Map(EQUIPMENT_ITEMS.map((item) => [item.id, item]));
+const whById = new Map(WAREHOUSE_ITEMS.map((item) => [item.id, item]));
+
+const stageManifests = WORK_STAGES.map((stage) => {
+  const equipment = stage.equipmentIds
+    .slice(0, 2)
+    .map((id) => eqById.get(id))
+    .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
+  const warehouse = stage.warehouseIds
+    .slice(0, 2)
+    .map((id) => whById.get(id))
+    .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
+
+  const batchPayload = [
+    ...equipment.map((item) => ({
+      id: item.id,
+      stream: 'locacao' as const,
+      code: item.code,
+      name: item.name,
+      categoryLabel: categoryMap.get(item.categorySlug) ?? 'Locação',
+      specLabel: `${item.powerLabel} · ${item.capacityOrPower}`,
+      unitLabel: 'unid.',
+      rentalPeriod: item.defaultPeriod,
+    })),
+    ...warehouse.map((item) => ({
+      id: item.id,
+      stream: 'armazem' as const,
+      code: item.code,
+      name: item.name,
+      categoryLabel: deptMap.get(item.departmentSlug) ?? 'Armazém',
+      specLabel: item.specLabel,
+      unitLabel: item.unitLabel,
+    })),
+  ];
+
+  return {
+    ...stage,
+    equipment,
+    warehouse,
+    batchPayloadJson: JSON.stringify(batchPayload),
+  };
+});
+
+const heroWhatsAppUrl = buildWhatsAppDirectUrl(
+  'Olá! Preciso cotar equipamentos para locação e materiais de obra com a LocaMais.',
+);
+---
+
+<section class="hero-dispatch" aria-labelledby="hero-title">
+  <svg class="hero-brand-motif" viewBox="0 0 420 420" fill="none" aria-hidden="true">
+    <g transform="translate(26 24) skewX(-9)">
+      <path
+        d="M0 0H96V242H346V340H48L0 292Z"
+        stroke="rgba(255,255,255,0.12)"
+        stroke-width="2"
+      />
+      <path fill="#E30606" opacity="0.28" d="M192 0H268V62H330V138H268V200H192V138H130V62H192Z" />
+    </g>
+  </svg>
+
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <h1 id="hero-title">
+        Maquinário revisado e armazém de obra no mesmo pedido.
+      </h1>
+
+      <p class="hero-lead">
+        Alugue betoneiras, andaimes, escoramento, compactadores e ferramentas elétricas com
+        insumos e EPIs em uma única logística, do Arruda para Recife e Região Metropolitana.
+      </p>
+
+      <div class="hero-actions">
+        <ButtonLink
+          id="hero-primary-cta"
+          href={heroWhatsAppUrl}
+          variant="primary"
+          target="_blank"
+          icon="whatsapp"
+        >
+          Solicitar orçamento no WhatsApp
+        </ButtonLink>
+
+        <ButtonLink href="/equipamentos" variant="light" icon="arrow-right">
+          Explorar linhas de locação
+        </ButtonLink>
+      </div>
+
+      <dl class="hero-facts">
+        <div>
+          <dt>Unidade Arruda</dt>
+          <dd>{COMPANY.streetAddress}</dd>
+        </div>
+        <div>
+          <dt>Modalidades</dt>
+          <dd>Construtoras (CNPJ) e Obras (CPF)</dd>
+        </div>
+        <div>
+          <dt>Operação contínua</dt>
+          <dd>Revisão em bancada e troca ágil</dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="dispatch-board" aria-label="Simulador rápido de carga por etapa da obra">
+      <div class="dispatch-media">
+        <Image
+          src={HERO_DEPOT_IMAGE}
+          widths={[480, 760, 1120]}
+          sizes="(max-width: 960px) 100vw, 48vw"
+          alt="Pátio organizado da LocaMais com betoneiras, andaimes metálicos e compactadores prontos para expedição"
+          loading="eager"
+          fetchpriority="high"
+        />
+        <div class="dispatch-media-bar">
+          <span>Pátio Arruda, Recife</span>
+          <span>Locação + Armazém Integrados</span>
+        </div>
+      </div>
+
+      <div class="dispatch-composer" data-hero-simulator>
+        <div class="composer-top">
+          <h2>Simulador rápido de carga</h2>
+          <button type="button" class="composer-open-btn" data-open-quote-drawer>
+            <span>Romaneio</span>
+            <span class="tabular" data-quote-count>0</span>
+          </button>
+        </div>
+
+        <div class="stage-tabs" role="tablist" aria-label="Etapa da obra">
+          {
+            stageManifests.map((stage, index) => (
+              <button
+                type="button"
+                role="tab"
+                id={`tab-${stage.id}`}
+                aria-selected={index === 0 ? 'true' : 'false'}
+                aria-controls={`panel-${stage.id}`}
+                class="stage-tab"
+                data-hero-stage-tab={stage.id}
+              >
+                {stage.label}
+              </button>
+            ))
+          }
+        </div>
+
+        <div class="sim-controls-row">
+          <div class="sim-field">
+            <label for="sim-period">Período</label>
+            <select id="sim-period" data-sim-period>
+              <option value="diaria">Diária</option>
+              <option value="semanal" selected>Semanal</option>
+              <option value="quinzenal">Quinzenal</option>
+              <option value="mensal">Mensal</option>
+            </select>
+          </div>
+          <div class="sim-field">
+            <label for="sim-zone">Destino / Retirada</label>
+            <select id="sim-zone" data-sim-zone>
+              {LOGISTICS_ZONES.map((zone) => <option value={zone.name}>{zone.name}</option>)}
+              <option value="Retirada no balcão (Arruda, Recife)">Retirada no Arruda</option>
+            </select>
+          </div>
+        </div>
+
+        {
+          stageManifests.map((stage, index) => (
+            <div
+              id={`panel-${stage.id}`}
+              role="tabpanel"
+              aria-labelledby={`tab-${stage.id}`}
+              class="stage-panel"
+              data-hero-stage-panel={stage.id}
+              hidden={index !== 0}
+            >
+              <ul class="stage-items">
+                {stage.equipment.map((eq) => (
+                  <li>
+                    <span class="item-stream item-stream--loc">Locação</span>
+                    <span class="item-name">{eq.name}</span>
+                    <span class="item-spec tabular">{eq.capacityOrPower}</span>
+                  </li>
+                ))}
+                {stage.warehouse.map((wh) => (
+                  <li>
+                    <span class="item-stream item-stream--arm">Armazém</span>
+                    <span class="item-name">{wh.name}</span>
+                    <span class="item-spec">{wh.unitLabel}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div class="stage-panel-foot">
+                <button
+                  type="button"
+                  class="stage-add-all"
+                  data-sim-stage-label={stage.label}
+                  data-sim-base-batch={stage.batchPayloadJson}
+                  data-add-quote-batch={stage.batchPayloadJson}
+                >
+                  <Icon name="plus" size={16} />
+                  <span>Adicionar kit de {stage.label}</span>
+                </button>
+                <a
+                  href={heroWhatsAppUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="stage-direct-wa"
+                  data-sim-wa-link
+                >
+                  <Icon name="whatsapp" size={16} />
+                  <span>Cotar kit</span>
+                </a>
+              </div>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { RENTAL_PERIOD_LABELS } from '@/lib/data/equipment';
+  import { readQuoteContext, writeQuoteContext } from '@/lib/orcamento/quote-store';
+  import { formatWhatsAppQuoteMessage, isRentalPeriod } from '@/lib/orcamento/whatsapp-quote';
+  import type { QuoteItem, RentalPeriod } from '@/lib/types/catalog';
+
+  const tabs = Array.from(document.querySelectorAll('[data-hero-stage-tab]')) as HTMLButtonElement[];
+  const panels = Array.from(document.querySelectorAll('[data-hero-stage-panel]')) as HTMLElement[];
+  const periodSelect = document.querySelector('[data-sim-period]') as HTMLSelectElement | null;
+  const zoneSelect = document.querySelector('[data-sim-zone]') as HTMLSelectElement | null;
+  const whatsappDigits = '5581984787343';
+
+  function syncSimulatorPayloads() {
+    const selectedPeriod: RentalPeriod =
+      periodSelect && isRentalPeriod(periodSelect.value) ? periodSelect.value : 'semanal';
+    const zoneVal = zoneSelect?.value ?? 'Recife Norte, Arruda e Centro';
+    const isPickup = zoneVal.startsWith('Retirada');
+    const prevContext = readQuoteContext();
+    const nextContext = {
+      ...prevContext,
+      fulfillment: (isPickup ? 'retirada' : 'entrega') as 'entrega' | 'retirada',
+      cityZone: isPickup ? 'Arruda, Recife' : zoneVal,
+    };
+
+    panels.forEach((panel) => {
+      const btn = panel.querySelector('[data-sim-base-batch]') as HTMLButtonElement | null;
+      const waLink = panel.querySelector('[data-sim-wa-link]') as HTMLAnchorElement | null;
+      if (!btn?.dataset.simBaseBatch) return;
+
+      try {
+        const baseItems = JSON.parse(btn.dataset.simBaseBatch) as Array<Omit<QuoteItem, 'quantity'>>;
+        const updatedItems: QuoteItem[] = baseItems.map((entry) => ({
+          ...entry,
+          quantity: 1,
+          rentalPeriod: entry.stream === 'locacao' ? selectedPeriod : undefined,
+        }));
+        btn.dataset.addQuoteBatch = JSON.stringify(updatedItems);
+
+        if (waLink) {
+          const message = formatWhatsAppQuoteMessage(updatedItems, nextContext);
+          waLink.href = `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(message)}`;
+          const stageName = btn.dataset.simStageLabel ?? 'obra';
+          waLink.setAttribute(
+            'aria-label',
+            `Cotar kit de ${stageName} (${RENTAL_PERIOD_LABELS[selectedPeriod]}) no WhatsApp`,
+          );
+        }
+      } catch {
+        // Ignore malformed payload
+      }
+    });
+  }
+
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const targetId = tab.dataset.heroStageTab;
+      if (!targetId) return;
+
+      tabs.forEach((candidate) => {
+        candidate.setAttribute('aria-selected', String(candidate.dataset.heroStageTab === targetId));
+      });
+
+      panels.forEach((panel) => {
+        panel.hidden = panel.dataset.heroStagePanel !== targetId;
+      });
+    });
+  });
+
+  periodSelect?.addEventListener('change', syncSimulatorPayloads);
+
+  zoneSelect?.addEventListener('change', () => {
+    const val = zoneSelect.value;
+    const prev = readQuoteContext();
+    if (val.startsWith('Retirada')) {
+      writeQuoteContext({ ...prev, fulfillment: 'retirada', cityZone: 'Arruda, Recife' });
+    } else {
+      writeQuoteContext({ ...prev, fulfillment: 'entrega', cityZone: val });
+    }
+    syncSimulatorPayloads();
+  });
+
+  syncSimulatorPayloads();
+</script>
+
+<style>
+  .hero-dispatch {
+    position: relative;
+    overflow: hidden;
+    padding-block: clamp(24px, 3vw, 38px);
+    background: var(--color-carbon);
+    color: var(--color-white);
+    border-top: 2px solid var(--color-red);
+    border-bottom: 1px solid var(--color-carbon-border);
+  }
+
+  .hero-brand-motif {
+    position: absolute;
+    left: -36px;
+    bottom: -48px;
+    width: 390px;
+    height: 390px;
+    pointer-events: none;
+  }
+
+  .hero-grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+    align-items: center;
+    gap: clamp(24px, 3.2vw, 42px);
+  }
+
+  .hero-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: 4px;
+  }
+
+  .hero-copy h1 {
+    max-width: 15ch;
+    margin-top: 0;
+    margin-bottom: 14px;
+    color: var(--color-white);
+  }
+
+  .hero-lead {
+    max-width: 52ch;
+    margin-bottom: 22px;
+    font-size: 1.02rem;
+    color: var(--color-on-dark-muted);
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 26px;
+  }
+
+  .hero-actions :global(.lm-btn) {
+    padding: 11px 16px;
+    font-size: 0.85rem;
+  }
+
+  .hero-facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin: 0;
+    padding-top: 18px;
+    border-top: 1px solid var(--color-carbon-border);
+  }
+
+  .hero-facts dt {
+    font-size: 0.75rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-red-on-dark);
+  }
+
+  .hero-facts dd {
+    margin: 4px 0 0;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--color-white);
+  }
+
+  .dispatch-board {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: var(--color-carbon-elevated);
+    color: var(--color-white);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-carbon-border);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .dispatch-media {
+    position: relative;
+    aspect-ratio: 16 / 7;
+    overflow: hidden;
+    border-bottom: 1px solid var(--color-carbon-border);
+  }
+
+  .dispatch-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .dispatch-media-bar {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 16px;
+    background: rgba(16, 16, 18, 0.9);
+    border-top: 1px solid var(--color-carbon-border);
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--color-white);
+  }
+
+  .dispatch-composer {
+    display: grid;
+    gap: 10px;
+    padding: 14px 16px 16px;
+  }
+
+  .composer-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .composer-top h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    color: var(--color-white);
+  }
+
+  .composer-open-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 4px 10px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--color-carbon-border);
+    background: var(--color-carbon);
+    color: var(--color-white);
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .composer-open-btn .tabular {
+    padding: 2px 6px;
+    border-radius: var(--radius-xs);
+    background: var(--color-red);
+    color: var(--color-white);
+  }
+
+  .stage-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .stage-tab {
+    min-height: 36px;
+    padding: 5px 8px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--color-carbon-border);
+    background: var(--color-carbon);
+    color: var(--color-on-dark-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+  }
+
+  .stage-tab[aria-selected='true'] {
+    background: var(--color-red);
+    border-color: var(--color-red);
+    color: var(--color-white);
+  }
+
+  .sim-controls-row {
+    display: grid;
+    grid-template-columns: 0.8fr 1.2fr;
+    gap: 8px;
+  }
+
+  .sim-field {
+    display: grid;
+    gap: 4px;
+  }
+
+  .sim-field label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--color-on-dark-muted);
+  }
+
+  .sim-field select {
+    width: 100%;
+    min-height: 38px;
+    padding: 6px 10px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--color-carbon-border);
+    background: var(--color-carbon);
+    color: var(--color-white);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .stage-panel[hidden] {
+    display: none;
+  }
+
+  .stage-items {
+    display: grid;
+    gap: 5px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .stage-items li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: var(--radius-xs);
+    background: var(--color-carbon);
+    border: 1px solid var(--color-carbon-border);
+    font-size: 0.78rem;
+  }
+
+  .item-stream {
+    padding: 2px 7px;
+    border-radius: var(--radius-xs);
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  .item-stream--loc {
+    background: var(--color-red);
+    color: var(--color-white);
+  }
+
+  .item-stream--arm {
+    background: var(--color-white);
+    color: var(--color-carbon);
+  }
+
+  .item-name {
+    font-weight: 600;
+    color: var(--color-white);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .item-spec {
+    font-size: 0.74rem;
+    color: var(--color-on-dark-muted);
+  }
+
+  .stage-panel-foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .stage-add-all,
+  .stage-direct-wa {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 9px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 0.82rem;
+    font-weight: 800;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color var(--transition-fast), color var(--transition-fast);
+  }
+
+  .stage-add-all {
+    border: 0;
+    background: var(--color-white);
+    color: var(--color-carbon);
+  }
+
+  .stage-add-all:hover {
+    background: var(--color-paper-alt);
+  }
+
+  .stage-direct-wa {
+    border: 1px solid var(--color-red);
+    background: var(--color-red);
+    color: var(--color-white);
+  }
+
+  .stage-direct-wa:hover {
+    background: var(--color-red-hover);
+  }
+
+  @media (max-width: 980px) {
+    .hero-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .stage-tabs {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 600px) {
+    .hero-brand-motif {
+      width: 240px;
+      height: 240px;
+      left: -24px;
+      bottom: auto;
+      top: 10px;
+    }
+
+    .hero-facts,
+    .sim-controls-row,
+    .stage-panel-foot {
+      grid-template-columns: 1fr;
+    }
+
+    .stage-items li {
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: start;
+      gap: 6px 8px;
+    }
+
+    .item-name {
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+    }
+
+    .item-spec {
+      grid-column: 1 / -1;
+    }
+
+    .hero-actions :global(.lm-btn) {
+      width: 100%;
+    }
+  }
+</style>

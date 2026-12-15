@@ -1,0 +1,113 @@
+---
+import Icon, { type IconName } from '@/components/ui/Icon.astro';
+
+interface Props {
+  href: string;
+  variant?: 'primary' | 'secondary' | 'light' | 'ghost';
+  id?: string;
+  target?: '_blank' | '_self';
+  rel?: string;
+  icon?: IconName;
+  ariaLabel?: string;
+  class?: string;
+}
+
+const {
+  href,
+  variant = 'primary',
+  id,
+  target,
+  rel,
+  icon,
+  ariaLabel,
+  class: className = '',
+} = Astro.props;
+
+const computedRel = target === '_blank' ? (rel ?? 'noopener noreferrer') : rel;
+---
+
+<a
+  id={id}
+  href={href}
+  target={target}
+  rel={computedRel}
+  aria-label={ariaLabel}
+  class:list={['lm-btn', `lm-btn--${variant}`, className]}
+>
+  <span><slot /></span>
+  {icon && <Icon name={icon} size={18} />}
+</a>
+
+<style>
+  .lm-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 11px 20px;
+    border-radius: var(--radius-sm);
+    border: 2px solid transparent;
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    font-weight: 800;
+    line-height: 1.1;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background-color var(--transition-fast),
+      color var(--transition-fast),
+      border-color var(--transition-fast),
+      transform var(--transition-fast);
+  }
+
+  .lm-btn:hover {
+    transform: translateY(-1px);
+  }
+
+  .lm-btn--primary {
+    background: var(--color-red);
+    color: var(--color-white);
+    border-color: var(--color-red);
+  }
+
+  .lm-btn--primary:hover {
+    background: var(--color-red-hover);
+    border-color: var(--color-red-hover);
+  }
+
+  .lm-btn--secondary {
+    background: transparent;
+    color: var(--color-carbon);
+    border-color: var(--color-carbon);
+  }
+
+  .lm-btn--secondary:hover {
+    background: var(--color-carbon);
+    color: var(--color-white);
+  }
+
+  .lm-btn--light {
+    background: var(--color-white);
+    color: var(--color-carbon);
+    border-color: var(--color-white);
+  }
+
+  .lm-btn--light:hover {
+    background: var(--color-paper);
+  }
+
+  .lm-btn--ghost {
+    min-height: 36px;
+    padding: 4px 0;
+    border: 0;
+    border-radius: 0;
+    color: var(--color-red-ink);
+    background: transparent;
+  }
+
+  .lm-btn--ghost:hover {
+    color: var(--color-carbon);
+    transform: translateX(3px);
+  }
+</style>

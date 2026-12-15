@@ -1,0 +1,348 @@
+---
+import EquipmentCard from '@/components/catalogo/EquipmentCard.astro';
+import CtaBanner from '@/components/home/CtaBanner.astro';
+import Icon from '@/components/ui/Icon.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { EQUIPMENT_CATEGORIES, EQUIPMENT_ITEMS } from '@/lib/data/equipment';
+
+const categoryMap = new Map(EQUIPMENT_CATEGORIES.map((c) => [c.slug, c]));
+---
+
+<BaseLayout
+  title="Catálogo de Equipamentos para Locação | LocaMais Recife"
+  description="Alugue betoneiras, andaimes, escoras metálicas, compactadores, marteletes, ferramentas elétricas, geradores e guinchos em Recife e Região Metropolitana."
+  canonicalPath="/equipamentos"
+>
+  <section class="catalog-hero">
+    <div class="container catalog-hero-inner">
+      <div>
+        <h1>Catálogo de Equipamentos para Locação</h1>
+        <p>
+          Consulte especificações de tensão, capacidade e aplicação por linha de maquinário e
+          monte seu romaneio completo para cotação no WhatsApp.
+        </p>
+      </div>
+      <div class="catalog-search-box">
+        <label for="catalog-search" class="sr-only">Buscar equipamento por nome ou código</label>
+        <Icon name="search" size={18} />
+        <input
+          id="catalog-search"
+          type="search"
+          placeholder="Buscar betoneira, martelete, escora, 220V..."
+          data-catalog-search
+        />
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--paper" aria-label="Listagem filtrável de equipamentos">
+    <div class="container">
+      <div class="catalog-controls">
+        <div class="filter-group" role="group" aria-label="Filtrar por linha" data-cat-filters>
+          <button type="button" data-cat="all" aria-pressed="true">
+            Todas as linhas ({EQUIPMENT_ITEMS.length})
+          </button>
+          {
+            EQUIPMENT_CATEGORIES.map((cat) => (
+              <button type="button" data-cat={cat.slug} aria-pressed="false">
+                {cat.shortTitle}
+              </button>
+            ))
+          }
+        </div>
+
+        <div class="filter-group" role="group" aria-label="Filtrar por alimentação" data-pwr-filters>
+          <button type="button" data-pwr="all" aria-pressed="true">Qualquer alimentação</button>
+          <button type="button" data-pwr="220v" aria-pressed="false">220V</button>
+          <button type="button" data-pwr="combustao" aria-pressed="false">Combustão</button>
+          <button type="button" data-pwr="estrutural" aria-pressed="false">Estrutural / Manual</button>
+        </div>
+      </div>
+
+      <div class="category-links-bar" aria-label="Atalhos para páginas técnicas por linha">
+        {
+          EQUIPMENT_CATEGORIES.map((cat) => (
+            <a href={`/equipamentos/${cat.slug}`}>
+              <span>{cat.shortTitle}</span>
+              <span class="tabular">{cat.bayCode}</span>
+            </a>
+          ))
+        }
+      </div>
+
+      <p class="catalog-status" aria-live="polite" data-catalog-status>
+        Exibindo {EQUIPMENT_ITEMS.length} equipamentos disponíveis para cotação.
+      </p>
+
+      <div class="catalog-grid" data-catalog-grid>
+        {
+          EQUIPMENT_ITEMS.map((item) => {
+            const cat = categoryMap.get(item.categorySlug);
+            return (
+              <EquipmentCard
+                item={item}
+                categoryTitle={cat?.title ?? 'Locação'}
+              />
+            );
+          })
+        }
+      </div>
+
+      <div class="catalog-empty" data-catalog-empty hidden>
+        <p>Nenhum equipamento encontrado com essa combinação de busca e filtros.</p>
+        <button type="button" data-reset-catalog>Limpar filtros</button>
+      </div>
+    </div>
+  </section>
+
+  <CtaBanner
+    heading="Precisa de orientação para dimensionar a quantidade de escoras ou andaimes?"
+    description="Envie a metragem da laje ou altura da fachada pelo WhatsApp e confirmamos o conjunto completo para sua obra."
+  />
+</BaseLayout>
+
+<script>
+  const searchInput = document.querySelector('[data-catalog-search]') as HTMLInputElement | null;
+  const catWrap = document.querySelector('[data-cat-filters]') as HTMLElement | null;
+  const pwrWrap = document.querySelector('[data-pwr-filters]') as HTMLElement | null;
+  const cards = Array.from(document.querySelectorAll('[data-eq-card]')) as HTMLElement[];
+  const statusEl = document.querySelector('[data-catalog-status]') as HTMLElement | null;
+  const emptyBox = document.querySelector('[data-catalog-empty]') as HTMLElement | null;
+  const resetBtn = document.querySelector('[data-reset-catalog]') as HTMLButtonElement | null;
+
+  let activeCat = 'all';
+  let activePwr = 'all';
+
+  function filterCatalog() {
+    const query = (searchInput?.value ?? '').trim().toLowerCase();
+    let visible = 0;
+
+    cards.forEach((card) => {
+      const cat = card.dataset.category ?? '';
+      const pwr = card.dataset.power ?? '';
+      const text = (card.textContent ?? '').toLowerCase();
+
+      const okCat = activeCat === 'all' || cat === activeCat;
+      const okPwr =
+        activePwr === 'all' ||
+        pwr === activePwr ||
+        (activePwr === '220v' && pwr === 'bivolt');
+      const okQuery = !query || text.includes(query);
+
+      const show = okCat && okPwr && okQuery;
+      card.hidden = !show;
+      if (show) visible += 1;
+    });
+
+    if (statusEl) {
+      statusEl.textContent = `Exibindo ${visible} ${visible === 1 ? 'equipamento' : 'equipamentos'} para cotação.`;
+    }
+    if (emptyBox) {
+      emptyBox.hidden = visible > 0;
+    }
+  }
+
+  searchInput?.addEventListener('input', filterCatalog);
+
+  catWrap?.addEventListener('click', (event) => {
+    const btn = (event.target as HTMLElement | null)?.closest(
+      'button[data-cat]',
+    ) as HTMLButtonElement | null;
+    if (!btn) return;
+    activeCat = btn.dataset.cat ?? 'all';
+    catWrap.querySelectorAll('button[data-cat]').forEach((item) => {
+      item.setAttribute('aria-pressed', String(item === btn));
+    });
+    filterCatalog();
+  });
+
+  pwrWrap?.addEventListener('click', (event) => {
+    const btn = (event.target as HTMLElement | null)?.closest(
+      'button[data-pwr]',
+    ) as HTMLButtonElement | null;
+    if (!btn) return;
+    activePwr = btn.dataset.pwr ?? 'all';
+    pwrWrap.querySelectorAll('button[data-pwr]').forEach((item) => {
+      item.setAttribute('aria-pressed', String(item === btn));
+    });
+    filterCatalog();
+  });
+
+  resetBtn?.addEventListener('click', () => {
+    activeCat = 'all';
+    activePwr = 'all';
+    if (searchInput) searchInput.value = '';
+    catWrap?.querySelectorAll('button[data-cat]').forEach((item) => {
+      item.setAttribute('aria-pressed', String((item as HTMLElement).dataset.cat === 'all'));
+    });
+    pwrWrap?.querySelectorAll('button[data-pwr]').forEach((item) => {
+      item.setAttribute('aria-pressed', String((item as HTMLElement).dataset.pwr === 'all'));
+    });
+    filterCatalog();
+  });
+</script>
+
+<style>
+  .catalog-hero {
+    background: var(--color-carbon);
+    color: var(--color-white);
+    padding-block: clamp(36px, 5vw, 56px);
+    border-bottom: 1px solid var(--color-carbon-border);
+  }
+
+  .catalog-hero-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+    align-items: end;
+    gap: 28px;
+  }
+
+  .catalog-hero h1 {
+    color: var(--color-white);
+    margin: 0 0 12px;
+  }
+
+  .catalog-hero p {
+    margin: 0;
+    color: var(--color-on-dark-muted);
+  }
+
+  .catalog-search-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px;
+    min-height: 48px;
+    border-radius: var(--radius-sm);
+    background: var(--color-carbon-elevated);
+    border: 1px solid var(--color-carbon-border);
+    color: var(--color-white);
+  }
+
+  .catalog-search-box input {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--color-white);
+    font-size: 0.9rem;
+    outline: none;
+  }
+
+  .catalog-search-box input::placeholder {
+    color: var(--color-on-dark-muted);
+  }
+
+  .catalog-controls {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .filter-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .filter-group button {
+    min-height: 40px;
+    padding: 8px 13px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-line);
+    background: var(--color-white);
+    color: var(--color-carbon);
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .filter-group button[aria-pressed='true'] {
+    background: var(--color-red);
+    border-color: var(--color-red);
+    color: var(--color-white);
+  }
+
+  .category-links-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-bottom: 18px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .category-links-bar a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 6px 10px;
+    border-radius: var(--radius-xs);
+    background: var(--color-white);
+    border: 1px solid var(--color-line);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .category-links-bar a:hover {
+    border-color: var(--color-carbon);
+  }
+
+  .category-links-bar .tabular {
+    color: var(--color-red-ink);
+  }
+
+  .catalog-status {
+    margin-bottom: 20px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--color-ink-muted);
+  }
+
+  .catalog-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .catalog-empty {
+    padding: 28px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-line);
+    background: var(--color-white);
+    text-align: center;
+  }
+
+  .catalog-empty[hidden] {
+    display: none;
+  }
+
+  .catalog-empty button {
+    min-height: 44px;
+    padding: 10px 18px;
+    border-radius: var(--radius-sm);
+    border: 0;
+    background: var(--color-carbon);
+    color: var(--color-white);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  @media (max-width: 1000px) {
+    .catalog-hero-inner,
+    .catalog-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .catalog-hero-inner {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 620px) {
+    .catalog-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

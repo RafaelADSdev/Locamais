@@ -1,0 +1,299 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { COMPANY, LOGISTICS_ZONES, buildWhatsAppDirectUrl } from '@/lib/data/company';
+
+const waLink = buildWhatsAppDirectUrl(
+  'Olá! Estou entrando em contato pelo site da LocaMais para solicitar orçamento.',
+);
+---
+
+<BaseLayout
+  title="Contato e Unidade Arruda | LocaMais Recife"
+  description={`Fale com a LocaMais pelo WhatsApp ${COMPANY.whatsappDisplay} ou visite nossa unidade na ${COMPANY.fullAddress}.`}
+  canonicalPath="/contato"
+>
+  <section class="contact-hero">
+    <div class="container">
+      <h1>Atendimento Comercial e Balcão Arruda</h1>
+      <p>
+        Entre em contato direto pelo WhatsApp, ligue para a central ou retire seus equipamentos e
+        materiais no endereço de Recife.
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--paper">
+    <div class="container contact-grid">
+      <div class="contact-cards">
+        <article class="c-card">
+          <h2>Canais Diretos</h2>
+          <ul class="c-list">
+            <li>
+              <Icon name="whatsapp" size={20} />
+              <div>
+                <strong>WhatsApp Comercial e Cotações</strong>
+                <a href={waLink} target="_blank" rel="noopener noreferrer">
+                  {COMPANY.whatsappDisplay}
+                </a>
+              </div>
+            </li>
+            <li>
+              <Icon name="phone" size={20} />
+              <div>
+                <strong>Telefone da Unidade</strong>
+                <a href={COMPANY.phoneHref}>{COMPANY.phoneDisplay}</a>
+              </div>
+            </li>
+            <li>
+              <Icon name="instagram" size={20} />
+              <div>
+                <strong>Instagram Oficial</strong>
+                <a href={COMPANY.instagramUrl} target="_blank" rel="noopener noreferrer">
+                  {COMPANY.instagramHandle}
+                </a>
+              </div>
+            </li>
+          </ul>
+        </article>
+
+        <article class="c-card">
+          <h2>Endereço e Horário de Balcão</h2>
+          <ul class="c-list">
+            <li>
+              <Icon name="map-pin" size={20} />
+              <div>
+                <strong>Unidade {COMPANY.neighborhood}, {COMPANY.city}</strong>
+                <span>{COMPANY.fullAddress}</span>
+                <a href={COMPANY.mapsQueryUrl} target="_blank" rel="noopener noreferrer" class="map-link">
+                  Abrir rota no Google Maps
+                </a>
+              </div>
+            </li>
+            <li>
+              <Icon name="clock" size={20} />
+              <div>
+                <strong>Horário de Funcionamento</strong>
+                {
+                  COMPANY.serviceHours.map((slot) => (
+                    <span class="hours-row">
+                      {slot.label}: {slot.value}
+                    </span>
+                  ))
+                }
+              </div>
+            </li>
+          </ul>
+        </article>
+      </div>
+
+      <form class="contact-form" data-contact-form>
+        <h2>Enviar solicitação rápida pelo WhatsApp</h2>
+        <p class="form-desc">
+          Preencha os campos e clique abaixo para abrir a conversa já com o resumo da demanda.
+        </p>
+
+        <div class="field">
+          <label for="c-name">Seu nome ou empresa</label>
+          <input id="c-name" name="name" type="text" required placeholder="Nome ou construtora" />
+        </div>
+
+        <div class="field">
+          <label for="c-zone">Bairro ou município da obra</label>
+          <select id="c-zone" name="zone">
+            {LOGISTICS_ZONES.map((z) => <option value={z.name}>{z.name}</option>)}
+            <option value="Outro bairro / município">Outro bairro ou município</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="c-msg">Equipamentos ou materiais necessários</label>
+          <textarea
+            id="c-msg"
+            name="message"
+            rows="4"
+            required
+            placeholder="Ex.: 1 betoneira 400L por 7 dias, 20 escoras metálicas e 4 capacetes."
+          ></textarea>
+        </div>
+
+        <button type="submit" class="contact-submit">
+          <Icon name="whatsapp" size={18} />
+          <span>Abrir atendimento no WhatsApp</span>
+        </button>
+      </form>
+    </div>
+  </section>
+</BaseLayout>
+
+<script define:vars={{ whatsappDigits: COMPANY.whatsappDigits }}>
+  const form = document.querySelector('[data-contact-form]');
+  form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const data = new FormData(form);
+    const name = String(data.get('name') || '').trim();
+    const zone = String(data.get('zone') || '').trim();
+    const msg = String(data.get('message') || '').trim();
+
+    const text = [
+      '*CONTATO VIA SITE - LOCAMAIS*',
+      name ? `Solicitante: ${name}` : '',
+      zone ? `Região: ${zone}` : '',
+      msg ? `Demanda: ${msg}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const url = `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(text)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  });
+</script>
+
+<style>
+  .contact-hero {
+    background: var(--color-carbon);
+    color: var(--color-white);
+    padding-block: clamp(32px, 4.5vw, 52px);
+  }
+
+  .contact-hero h1 {
+    color: var(--color-white);
+    margin: 0 0 10px;
+  }
+
+  .contact-hero p {
+    margin: 0;
+    color: var(--color-on-dark-muted);
+  }
+
+  .contact-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+
+  .contact-cards {
+    display: grid;
+    gap: 18px;
+  }
+
+  .c-card,
+  .contact-form {
+    padding: 24px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-line);
+    background: var(--color-white);
+  }
+
+  .c-card h2,
+  .contact-form h2 {
+    margin: 0 0 16px;
+    font-size: 1.32rem;
+  }
+
+  .c-list {
+    display: grid;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .c-list li {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+  }
+
+  .c-list :global(.lm-icon) {
+    color: var(--color-red-ink);
+    margin-top: 3px;
+  }
+
+  .c-list strong {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--color-carbon);
+  }
+
+  .c-list a,
+  .c-list span {
+    display: block;
+    font-size: 0.9rem;
+    color: var(--color-ink-muted);
+  }
+
+  .c-list a {
+    font-weight: 700;
+    color: var(--color-red-ink);
+  }
+
+  .map-link {
+    margin-top: 4px;
+  }
+
+  .contact-form {
+    display: grid;
+    gap: 14px;
+  }
+
+  .form-desc {
+    margin: 0;
+    font-size: 0.86rem;
+    color: var(--color-ink-muted);
+  }
+
+  .field {
+    display: grid;
+    gap: 6px;
+  }
+
+  .field label {
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .field input,
+  .field select,
+  .field textarea {
+    width: 100%;
+    min-height: 44px;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-line);
+    background: var(--color-paper);
+  }
+
+  .field textarea {
+    min-height: 110px;
+    resize: vertical;
+  }
+
+  .contact-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 12px 18px;
+    border-radius: var(--radius-sm);
+    border: 0;
+    background: var(--color-red);
+    color: var(--color-white);
+    font-size: 0.9rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .contact-submit:hover {
+    background: var(--color-red-hover);
+  }
+
+  @media (max-width: 900px) {
+    .contact-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

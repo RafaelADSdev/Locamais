@@ -1,0 +1,48 @@
+---
+import ButtonLink from '@/components/ui/ButtonLink.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Página não encontrada | LocaMais"
+  description="O endereço solicitado não foi encontrado no site da LocaMais."
+  canonicalPath="/404"
+>
+  <section class="not-found">
+    <div class="container not-found-inner">
+      <h1>Página não encontrada</h1>
+      <p>
+        O link acessado pode ter mudado de endereço ou não existe mais. Volte ao início ou acesse o
+        catálogo completo de equipamentos e armazém.
+      </p>
+      <div class="nf-actions">
+        <ButtonLink href="/" variant="primary" icon="arrow-right">Voltar para a home</ButtonLink>
+        <ButtonLink href="/equipamentos" variant="secondary">Ver equipamentos</ButtonLink>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .not-found {
+    padding-block: clamp(72px, 12vw, 130px);
+    background: var(--color-paper);
+  }
+
+  .not-found-inner {
+    display: grid;
+    gap: 14px;
+    justify-items: start;
+  }
+
+  .not-found-inner p {
+    color: var(--color-ink-muted);
+  }
+
+  .nf-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+  }
+</style>

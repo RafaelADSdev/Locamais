@@ -1,0 +1,39 @@
+# Dependencies & build
+node_modules/
+dist/
+dist-ssr/
+.astro/
+tsconfig.tsbuildinfo
+
+# Environment & local overrides
+.env
+.env.*
+*.local
+*.log
+*.bak
+*.tmp
+*~
+*.swp
+
+# Editor & tool local artifacts (Matriarca)
+.cursor/
+.netlify/
+.vercel/
+.project/
+.work/
+agent-transcripts/
+
+# Impeccable runtime artifacts (keep PRODUCT.md, DESIGN.md, .impeccable/config.json, .impeccable/surfaces/, .impeccable/design.json)
+.impeccable/critique/
+.impeccable/live/
+.impeccable/config.local.json
+.impeccable/review/
+.impeccable/mocks/
+.impeccable/build/
+.impeccable/wiring/
+.impeccable/questions/
+
+# Local raw Brandkit archives & extracted dump (active brand assets live in public/brand/)
+/Locamais/
+/Locamais-Brandkit*.zip
+

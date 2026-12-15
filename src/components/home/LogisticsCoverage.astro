@@ -1,0 +1,173 @@
+---
+import ButtonLink from '@/components/ui/ButtonLink.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { COMPANY, LOGISTICS_ZONES } from '@/lib/data/company';
+---
+
+<section class="section section--white" id="cobertura" aria-labelledby="coverage-title">
+  <div class="container coverage-grid">
+    <div class="coverage-info">
+      <h2 id="coverage-title">Logística própria no Recife e Região Metropolitana.</h2>
+      <p>
+        Retire direto no balcão do Arruda para emergências imediatas ou agende entrega e coleta
+        programadas no seu canteiro em toda a Grande Recife.
+      </p>
+
+      <div class="hq-card">
+        <div class="hq-row">
+          <Icon name="map-pin" size={20} />
+          <div>
+            <h3>Unidade e Pátio de Expedição</h3>
+            <p>{COMPANY.fullAddress}</p>
+          </div>
+        </div>
+        <div class="hq-row">
+          <Icon name="clock" size={20} />
+          <div>
+            <h3>Horário de Balcão e Retiradas</h3>
+            <p>
+              {COMPANY.serviceHours[0].label}: {COMPANY.serviceHours[0].value} ·{' '}
+              {COMPANY.serviceHours[1].label}: {COMPANY.serviceHours[1].value}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="coverage-actions">
+        <ButtonLink href="/contato" variant="secondary" icon="arrow-right">
+          Ver endereço e canais de atendimento
+        </ButtonLink>
+      </div>
+    </div>
+
+    <ul class="zones-list" aria-label="Zonas de entrega atendidas">
+      {
+        LOGISTICS_ZONES.map((zone) => (
+          <li class:list={['zone-card', zone.isHeadquarters && 'zone-card--hq']}>
+            <div class="zone-head">
+              <h3>{zone.name}</h3>
+              <span
+                class:list={[
+                  'stream-badge',
+                  zone.isHeadquarters ? 'stream-badge--locacao' : 'stream-badge--bay',
+                ]}
+              >
+                {zone.badge}
+              </span>
+            </div>
+            <p>{zone.dispatchNote}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .coverage-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: clamp(28px, 4.5vw, 56px);
+    align-items: start;
+  }
+
+  .coverage-info h2 {
+    margin-top: 0;
+    margin-bottom: 14px;
+  }
+
+  .coverage-info > p {
+    color: var(--color-ink-muted);
+    margin-bottom: 22px;
+  }
+
+  .hq-card {
+    display: grid;
+    gap: 16px;
+    padding: 20px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-line);
+    background: var(--color-paper);
+  }
+
+  .hq-row {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+  }
+
+  .hq-row :global(.lm-icon) {
+    color: var(--color-red-ink);
+    margin-top: 3px;
+  }
+
+  .hq-row h3 {
+    margin: 2px 0 4px;
+    font-size: 1.02rem;
+  }
+
+  .hq-row p {
+    margin: 0;
+    font-size: 0.86rem;
+    color: var(--color-ink-muted);
+  }
+
+  .coverage-actions {
+    margin-top: 20px;
+  }
+
+  .zones-list {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .zone-card {
+    padding: 18px 20px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-line);
+    background: var(--color-paper);
+  }
+
+  .zone-card--hq {
+    background: var(--color-carbon);
+    border-color: var(--color-carbon);
+    color: var(--color-white);
+  }
+
+  .zone-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .zone-head h3 {
+    margin: 2px 0 6px;
+    font-size: 1.12rem;
+  }
+
+  .zone-card--hq .zone-head h3 {
+    color: var(--color-white);
+  }
+
+  .zone-card p {
+    margin: 0;
+    font-size: 0.86rem;
+    color: var(--color-ink-muted);
+  }
+
+  .zone-card--hq p {
+    color: var(--color-on-dark-muted);
+  }
+
+  @media (max-width: 900px) {
+    .coverage-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

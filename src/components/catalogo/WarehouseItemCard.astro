@@ -1,0 +1,154 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+import type { WarehouseItem } from '@/lib/types/catalog';
+
+interface Props {
+  item: WarehouseItem;
+  departmentTitle: string;
+  corridorCode: string;
+}
+
+const { item, departmentTitle, corridorCode } = Astro.props;
+
+const quotePayload = JSON.stringify({
+  id: item.id,
+  stream: 'armazem',
+  code: item.code,
+  name: item.name,
+  categoryLabel: departmentTitle,
+  specLabel: item.specLabel,
+  unitLabel: item.unitLabel,
+});
+---
+
+<article class="wh-card" data-wh-card data-department={item.departmentSlug}>
+  <div class="wh-head">
+    <h3>{item.name}</h3>
+    <div class="wh-badges">
+      <span class="stream-badge stream-badge--armazem">Armazém</span>
+      <span class="wh-meta tabular">{corridorCode} · {item.code}</span>
+    </div>
+  </div>
+
+  <p class="wh-app">{item.application}</p>
+
+  <div class="wh-spec-line">
+    <span>Especificação</span>
+    <strong>{item.specLabel}</strong>
+  </div>
+
+  <div class="wh-foot">
+    <span class="wh-unit">Venda por <strong>{item.unitLabel}</strong></span>
+    <button type="button" class="wh-add-btn" data-add-quote-item={quotePayload}>
+      <Icon name="plus" size={16} />
+      <span>Incluir no pedido</span>
+    </button>
+  </div>
+</article>
+
+<style>
+  .wh-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+    background: var(--color-white);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  }
+
+  .wh-card[hidden] {
+    display: none;
+  }
+
+  .wh-card:hover {
+    border-color: var(--color-carbon);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .wh-head h3 {
+    margin: 0 0 8px;
+    font-size: 1.16rem;
+    color: var(--color-carbon);
+  }
+
+  .wh-badges {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .wh-meta {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--color-ink-muted);
+  }
+
+  .wh-app {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--color-ink-muted);
+  }
+
+  .wh-spec-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    padding-block: 10px;
+    border-top: 1px solid var(--color-line);
+    border-bottom: 1px solid var(--color-line);
+    font-size: 0.82rem;
+  }
+
+  .wh-spec-line span {
+    color: var(--color-ink-muted);
+    font-weight: 600;
+  }
+
+  .wh-spec-line strong {
+    text-align: right;
+    color: var(--color-carbon);
+  }
+
+  .wh-foot {
+    margin-top: auto;
+    display: grid;
+    gap: 10px;
+  }
+
+  .wh-unit {
+    font-size: 0.8rem;
+    color: var(--color-ink-muted);
+  }
+
+  .wh-unit strong {
+    color: var(--color-carbon);
+  }
+
+  .wh-add-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-line);
+    background: var(--color-paper);
+    color: var(--color-carbon);
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+  }
+
+  .wh-add-btn:hover {
+    background: var(--color-red);
+    border-color: var(--color-red);
+    color: var(--color-white);
+  }
+</style>

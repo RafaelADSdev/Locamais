@@ -1,0 +1,91 @@
+<section class="op-strip" aria-label="Estrutura operacional LocaMais">
+  <div class="container op-strip-grid">
+    <div class="op-cell">
+      <strong>Locação + Armazém</strong>
+      <span>Máquinas, ferramentas e consumíveis no mesmo frete</span>
+    </div>
+    <div class="op-cell">
+      <strong>8 Linhas de Frota</strong>
+      <span>Equipamentos 220V, combustão e escoramento revisados</span>
+    </div>
+    <div class="op-cell">
+      <strong>Sede no Arruda</strong>
+      <span>Retirada rápida no balcão ou entrega na RMR</span>
+    </div>
+    <div class="op-cell">
+      <strong>Romaneio Direto</strong>
+      <span>Cotação enviada pronta ao WhatsApp comercial</span>
+    </div>
+  </div>
+</section>
+
+<style>
+  .op-strip {
+    background: var(--color-white);
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .op-strip-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .op-cell {
+    display: grid;
+    gap: 4px;
+    padding: 18px 20px;
+    border-left: 1px solid var(--color-line);
+  }
+
+  .op-cell:last-child {
+    border-right: 1px solid var(--color-line);
+  }
+
+  .op-cell strong {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--color-carbon);
+  }
+
+  .op-cell span {
+    font-size: 0.82rem;
+    color: var(--color-ink-muted);
+  }
+
+  @media (max-width: 900px) {
+    .op-strip-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .op-cell:nth-child(odd) {
+      border-left: 0;
+    }
+
+    .op-cell:nth-child(even) {
+      border-right: 0;
+    }
+
+    .op-cell:nth-child(3),
+    .op-cell:nth-child(4) {
+      border-top: 1px solid var(--color-line);
+    }
+  }
+
+  @media (max-width: 520px) {
+    .op-strip-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .op-cell {
+      border-left: 0;
+      border-right: 0;
+      padding-inline: 0;
+      border-top: 1px solid var(--color-line);
+    }
+
+    .op-cell:first-child {
+      border-top: 0;
+    }
+  }
+</style>

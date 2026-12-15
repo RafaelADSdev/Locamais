@@ -1,0 +1,20 @@
+{
+  "name": "LocaMais Equipamentos & Armazém",
+  "short_name": "LocaMais",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F4F4F6",
+  "theme_color": "#101012",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "64x64",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}

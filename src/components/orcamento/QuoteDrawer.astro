@@ -1,0 +1,599 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+import { LOGISTICS_ZONES } from '@/lib/data/company';
+---
+
+<aside
+  id="quote-drawer"
+  class="quote-drawer"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="quote-drawer-title"
+  hidden
+  data-quote-drawer
+>
+  <div class="drawer-backdrop" data-close-quote-drawer></div>
+  <div class="drawer-panel" tabindex="-1" data-drawer-panel>
+    <div class="drawer-head">
+      <div>
+        <h2 id="quote-drawer-title">Romaneio de Orçamento</h2>
+        <p class="drawer-subtitle">Locação de máquinas e insumos do armazém em um único pedido.</p>
+      </div>
+      <button
+        type="button"
+        class="drawer-close"
+        aria-label="Fechar romaneio"
+        data-close-quote-drawer
+      >
+        <Icon name="x" size={20} />
+      </button>
+    </div>
+
+    <div class="drawer-body" data-drawer-items>
+      <div class="drawer-empty" data-drawer-empty>
+        <p>Nenhum equipamento ou material selecionado ainda.</p>
+        <p>
+          Adicione itens pelo catálogo ou escolha uma frente de obra para montar o romaneio do
+          WhatsApp.
+        </p>
+        <div class="drawer-empty-links">
+          <a href="/equipamentos">Ver equipamentos</a>
+          <a href="/armazem">Ver armazém</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="drawer-footer" data-drawer-footer hidden>
+      <div class="drawer-zone-row">
+        <label for="drawer-zone-select">Região / Entrega</label>
+        <select id="drawer-zone-select" data-drawer-zone>
+          {LOGISTICS_ZONES.map((zone) => <option value={zone.name}>{zone.name}</option>)}
+          <option value="Retirada no balcão (Arruda, Recife)">
+            Retirada no balcão (Arruda, Recife)
+          </option>
+        </select>
+      </div>
+
+      <div class="drawer-actions">
+        <a
+          href="/orcamento"
+          class="drawer-btn drawer-btn--secondary"
+          data-close-quote-drawer
+        >
+          Revisar e completar dados
+        </a>
+        <a
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="drawer-btn drawer-btn--primary"
+          data-drawer-whatsapp
+        >
+          <Icon name="whatsapp" size={18} />
+          <span>Enviar no WhatsApp</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<div class="quote-toast" role="status" aria-live="polite" data-quote-toast>
+  <span data-quote-toast-text>Item adicionado ao romaneio.</span>
+  <button type="button" data-open-quote-drawer>Abrir lista</button>
+</div>
+
+<script>
+  import { RENTAL_PERIOD_LABELS } from '@/lib/data/equipment';
+  import {
+    addMultipleQuoteItems,
+    addQuoteItem,
+    readQuoteContext,
+    readQuoteItems,
+    removeQuoteItem,
+    updateQuoteItemPeriod,
+    updateQuoteItemQuantity,
+    writeQuoteContext,
+  } from '@/lib/orcamento/quote-store';
+  import { QUOTE_UPDATED_EVENT, buildQuoteWhatsAppUrl, isRentalPeriod } from '@/lib/orcamento/whatsapp-quote';
+  import type { QuoteItem, RentalPeriod } from '@/lib/types/catalog';
+
+  const drawer = document.querySelector('[data-quote-drawer]') as HTMLElement | null;
+  const panel = document.querySelector('[data-drawer-panel]') as HTMLElement | null;
+  const itemsHost = document.querySelector('[data-drawer-items]') as HTMLElement | null;
+  const emptyBlock = document.querySelector('[data-drawer-empty]') as HTMLElement | null;
+  const footerBlock = document.querySelector('[data-drawer-footer]') as HTMLElement | null;
+  const zoneSelect = document.querySelector('[data-drawer-zone]') as HTMLSelectElement | null;
+  const whatsappLink = document.querySelector('[data-drawer-whatsapp]') as HTMLAnchorElement | null;
+  const toastEl = document.querySelector('[data-quote-toast]') as HTMLElement | null;
+  const toastText = document.querySelector('[data-quote-toast-text]') as HTMLElement | null;
+
+  let lastFocusedTrigger: HTMLElement | null = null;
+  let toastTimer: number | undefined;
+
+  function showToast(message: string) {
+    if (!toastEl || !toastText) return;
+    toastText.textContent = message;
+    toastEl.classList.add('is-visible');
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      toastEl.classList.remove('is-visible');
+    }, 3600);
+  }
+
+  function updateCounters(items: QuoteItem[]) {
+    const total = items.reduce((sum, item) => sum + item.quantity, 0);
+    document.querySelectorAll('[data-quote-count]').forEach((badge) => {
+      badge.textContent = String(total);
+    });
+  }
+
+  function renderDrawer() {
+    const items = readQuoteItems();
+    const context = readQuoteContext();
+    updateCounters(items);
+
+    if (zoneSelect) {
+      const targetValue =
+        context.fulfillment === 'retirada' ? 'Retirada no balcão (Arruda, Recife)' : context.cityZone;
+      if ([...zoneSelect.options].some((o) => o.value === targetValue)) {
+        zoneSelect.value = targetValue;
+      }
+    }
+
+    if (whatsappLink) {
+      whatsappLink.href = buildQuoteWhatsAppUrl(items, context);
+    }
+
+    if (!itemsHost || !emptyBlock || !footerBlock) return;
+
+    itemsHost.querySelectorAll('.drawer-item-list').forEach((node) => node.remove());
+
+    if (items.length === 0) {
+      emptyBlock.hidden = false;
+      footerBlock.hidden = true;
+      return;
+    }
+
+    emptyBlock.hidden = true;
+    footerBlock.hidden = false;
+
+    const list = document.createElement('ul');
+    list.className = 'drawer-item-list';
+
+    for (const item of items) {
+      const li = document.createElement('li');
+      li.className = 'drawer-item';
+
+      const topRow = document.createElement('div');
+      topRow.className = 'drawer-item-top';
+
+      const badge = document.createElement('span');
+      badge.className =
+        item.stream === 'locacao' ? 'drawer-tag drawer-tag--loc' : 'drawer-tag drawer-tag--arm';
+      badge.textContent = item.stream === 'locacao' ? 'Locação' : 'Armazém';
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'drawer-remove';
+      removeBtn.textContent = 'Remover';
+      removeBtn.addEventListener('click', () => removeQuoteItem(item.id));
+
+      topRow.append(badge, removeBtn);
+
+      const title = document.createElement('strong');
+      title.className = 'drawer-item-title';
+      title.textContent = item.name;
+
+      const meta = document.createElement('span');
+      meta.className = 'drawer-item-meta';
+      meta.textContent = `${item.code} · ${item.specLabel}`;
+
+      const controls = document.createElement('div');
+      controls.className = 'drawer-item-controls';
+
+      const qtyBox = document.createElement('div');
+      qtyBox.className = 'drawer-qty-box';
+
+      const decBtn = document.createElement('button');
+      decBtn.type = 'button';
+      decBtn.setAttribute('aria-label', `Reduzir quantidade de ${item.name}`);
+      decBtn.textContent = '-';
+      decBtn.addEventListener('click', () => updateQuoteItemQuantity(item.id, item.quantity - 1));
+
+      const qtyValue = document.createElement('span');
+      qtyValue.className = 'tabular';
+      qtyValue.textContent = `${item.quantity} ${item.unitLabel}`;
+
+      const incBtn = document.createElement('button');
+      incBtn.type = 'button';
+      incBtn.setAttribute('aria-label', `Aumentar quantidade de ${item.name}`);
+      incBtn.textContent = '+';
+      incBtn.addEventListener('click', () => updateQuoteItemQuantity(item.id, item.quantity + 1));
+
+      qtyBox.append(decBtn, qtyValue, incBtn);
+      controls.append(qtyBox);
+
+      if (item.stream === 'locacao') {
+        const periodSel = document.createElement('select');
+        periodSel.className = 'drawer-period-select';
+        periodSel.setAttribute('aria-label', `Período de locação de ${item.name}`);
+        (['diaria', 'semanal', 'quinzenal', 'mensal'] as RentalPeriod[]).forEach((key) => {
+          const opt = document.createElement('option');
+          opt.value = key;
+          opt.textContent = RENTAL_PERIOD_LABELS[key];
+          if (item.rentalPeriod === key) opt.selected = true;
+          periodSel.append(opt);
+        });
+        periodSel.addEventListener('change', () => {
+          if (isRentalPeriod(periodSel.value)) {
+            updateQuoteItemPeriod(item.id, periodSel.value);
+          }
+        });
+        controls.append(periodSel);
+      }
+
+      li.append(topRow, title, meta, controls);
+      list.append(li);
+    }
+
+    itemsHost.append(list);
+  }
+
+  function openDrawer(trigger?: HTMLElement | null) {
+    if (!drawer || !panel) return;
+    lastFocusedTrigger = trigger ?? (document.activeElement as HTMLElement | null);
+    renderDrawer();
+    drawer.hidden = false;
+    document.body.classList.add('drawer-open');
+    panel.focus();
+  }
+
+  function closeDrawer() {
+    if (!drawer) return;
+    drawer.hidden = true;
+    document.body.classList.remove('drawer-open');
+    lastFocusedTrigger?.focus();
+  }
+
+  document.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement | null;
+    if (!target) return;
+
+    const openTrigger = target.closest('[data-open-quote-drawer]') as HTMLElement | null;
+    if (openTrigger) {
+      openDrawer(openTrigger);
+      return;
+    }
+
+    if (target.closest('[data-close-quote-drawer]')) {
+      closeDrawer();
+      return;
+    }
+
+    const addButton = target.closest('[data-add-quote-item]') as HTMLElement | null;
+    if (addButton) {
+      const payloadRaw = addButton.dataset.addQuoteItem;
+      if (!payloadRaw) return;
+      try {
+        const payload = JSON.parse(payloadRaw);
+        addQuoteItem(payload);
+        showToast(`${payload.name} adicionado ao romaneio.`);
+      } catch {
+        // Payload inválido ignorado
+      }
+      return;
+    }
+
+    const batchButton = target.closest('[data-add-quote-batch]') as HTMLElement | null;
+    if (batchButton) {
+      const raw = batchButton.dataset.addQuoteBatch;
+      if (!raw) return;
+      try {
+        const list = JSON.parse(raw);
+        if (Array.isArray(list) && list.length > 0) {
+          addMultipleQuoteItems(list);
+          showToast(`${list.length} itens da etapa adicionados ao romaneio.`);
+        }
+      } catch {
+        // Payload inválido ignorado
+      }
+    }
+  });
+
+  zoneSelect?.addEventListener('change', () => {
+    const context = readQuoteContext();
+    const val = zoneSelect.value;
+    if (val.startsWith('Retirada')) {
+      writeQuoteContext({ ...context, fulfillment: 'retirada', cityZone: 'Arruda, Recife' });
+    } else {
+      writeQuoteContext({ ...context, fulfillment: 'entrega', cityZone: val });
+    }
+    if (whatsappLink) {
+      whatsappLink.href = buildQuoteWhatsAppUrl(readQuoteItems(), readQuoteContext());
+    }
+  });
+
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && drawer && !drawer.hidden) {
+      closeDrawer();
+    }
+  });
+
+  window.addEventListener(QUOTE_UPDATED_EVENT, renderDrawer);
+  renderDrawer();
+</script>
+
+<style>
+  .quote-drawer {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .quote-drawer[hidden] {
+    display: none;
+  }
+
+  .drawer-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(16, 16, 18, 0.62);
+  }
+
+  .drawer-panel {
+    position: relative;
+    z-index: 1;
+    width: min(460px, 100vw);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    border-left: 1px solid var(--color-line);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .drawer-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 22px;
+    background: var(--color-carbon);
+    color: var(--color-white);
+  }
+
+  .drawer-head h2 {
+    margin: 0;
+    font-size: 1.35rem;
+    color: var(--color-white);
+  }
+
+  .drawer-subtitle {
+    margin: 4px 0 0;
+    font-size: 0.82rem;
+    color: var(--color-on-dark-muted);
+  }
+
+  .drawer-close {
+    width: 40px;
+    height: 40px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-carbon-border);
+    background: var(--color-carbon-elevated);
+    color: var(--color-white);
+    cursor: pointer;
+  }
+
+  .drawer-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 18px 22px;
+  }
+
+  .drawer-empty {
+    padding: 8px 0;
+  }
+
+  .drawer-empty p {
+    font-size: 0.9rem;
+    color: var(--color-ink-muted);
+  }
+
+  .drawer-empty-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .drawer-empty-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    background: var(--color-carbon);
+    color: var(--color-white);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .drawer-body :global(.drawer-item-list) {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .drawer-body :global(.drawer-item) {
+    display: grid;
+    gap: 6px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .drawer-body :global(.drawer-item-top) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .drawer-body :global(.drawer-tag) {
+    display: inline-flex;
+    padding: 3px 8px;
+    border-radius: var(--radius-xs);
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .drawer-body :global(.drawer-tag--loc) {
+    background: var(--color-red);
+    color: var(--color-white);
+  }
+
+  .drawer-body :global(.drawer-tag--arm) {
+    background: var(--color-carbon);
+    color: var(--color-white);
+  }
+
+  .drawer-body :global(.drawer-remove) {
+    border: 0;
+    background: transparent;
+    color: var(--color-red-ink);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 4px 6px;
+  }
+
+  .drawer-body :global(.drawer-item-title) {
+    font-size: 0.94rem;
+    line-height: 1.25;
+    color: var(--color-carbon);
+  }
+
+  .drawer-body :global(.drawer-item-meta) {
+    font-size: 0.78rem;
+    color: var(--color-ink-muted);
+  }
+
+  .drawer-body :global(.drawer-item-controls) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .drawer-body :global(.drawer-qty-box) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-sm);
+    background: var(--color-paper);
+    padding: 2px;
+  }
+
+  .drawer-body :global(.drawer-qty-box button) {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: var(--color-white);
+    color: var(--color-carbon);
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .drawer-body :global(.drawer-qty-box span) {
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding-inline: 4px;
+  }
+
+  .drawer-body :global(.drawer-period-select) {
+    min-height: 36px;
+    padding: 6px 10px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-sm);
+    background: var(--color-paper);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .drawer-footer {
+    padding: 16px 22px 20px;
+    background: var(--color-white);
+    border-top: 1px solid var(--color-line);
+    display: grid;
+    gap: 12px;
+  }
+
+  .drawer-footer[hidden] {
+    display: none;
+  }
+
+  .drawer-zone-row {
+    display: grid;
+    gap: 6px;
+  }
+
+  .drawer-zone-row label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--color-ink-muted);
+  }
+
+  .drawer-zone-row select {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-line);
+    background: var(--color-paper);
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+
+  .drawer-actions {
+    display: grid;
+    gap: 8px;
+  }
+
+  .drawer-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 10px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 0.88rem;
+    font-weight: 800;
+    text-decoration: none;
+  }
+
+  .drawer-btn--primary {
+    background: var(--color-red);
+    color: var(--color-white);
+  }
+
+  .drawer-btn--secondary {
+    border: 2px solid var(--color-carbon);
+    color: var(--color-carbon);
+    background: var(--color-white);
+  }
+</style>

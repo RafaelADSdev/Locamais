@@ -1,0 +1,620 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+import { COMPANY, LOGISTICS_ZONES } from '@/lib/data/company';
+---
+
+<div class="quote-workspace" data-quote-workspace>
+  <div class="workspace-list-col">
+    <div class="workspace-panel">
+      <div class="panel-top">
+        <h2>Itens selecionados para cotação</h2>
+        <button type="button" class="clear-btn" data-clear-quote>
+          <Icon name="trash" size={16} />
+          <span>Limpar lista</span>
+        </button>
+      </div>
+
+      <div class="workspace-empty" data-workspace-empty>
+        <p>Seu romaneio ainda está vazio.</p>
+        <p>
+          Explore as linhas de locação ou os corredores do armazém para adicionar equipamentos e
+          consumíveis antes de enviar para o WhatsApp.
+        </p>
+        <div class="workspace-empty-actions">
+          <a href="/equipamentos">Adicionar equipamentos</a>
+          <a href="/armazem">Adicionar itens do armazém</a>
+        </div>
+      </div>
+
+      <div class="workspace-items" data-workspace-items></div>
+    </div>
+
+    <div class="workspace-panel workspace-panel--dark" data-preview-panel>
+      <div class="panel-top">
+        <h2>Prévia da mensagem enviada no WhatsApp</h2>
+        <button type="button" class="copy-btn copy-btn--dark" data-copy-manifest>
+          <Icon name="copy" size={16} />
+          <span>Copiar texto</span>
+        </button>
+      </div>
+      <pre class="manifest-preview" data-manifest-preview></pre>
+      <p class="copy-status" aria-live="polite" data-copy-status></p>
+    </div>
+  </div>
+
+  <form class="workspace-form" data-quote-form>
+    <h2>Dados da obra e logística</h2>
+    <p class="form-note">
+      Preencha os dados para agilizar a confirmação de disponibilidade, frete e modalidade de
+      atendimento.
+    </p>
+
+    <div class="field">
+      <label for="q-name">Nome do solicitante ou responsável</label>
+      <input
+        id="q-name"
+        name="contactName"
+        type="text"
+        placeholder="Ex.: Eng. Carlos Henrique ou Mestre João"
+        autocomplete="name"
+      />
+    </div>
+
+    <div class="field">
+      <label for="q-doc">Empresa, construtora ou CPF / CNPJ (opcional)</label>
+      <input
+        id="q-doc"
+        name="companyOrDoc"
+        type="text"
+        placeholder="Ex.: Construtora Recife Sul ou 00.000.000/0001-00"
+      />
+    </div>
+
+    <div class="field">
+      <label for="q-fulfillment">Modalidade de retirada ou entrega</label>
+      <select id="q-fulfillment" name="fulfillment">
+        <option value="entrega">Entrega programada em obra (Recife e RMR)</option>
+        <option value="retirada">Retirada no balcão ({COMPANY.streetAddress}, Arruda)</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="q-zone">Região ou bairro da obra</label>
+      <select id="q-zone" name="cityZone">
+        {LOGISTICS_ZONES.map((zone) => <option value={zone.name}>{zone.name}</option>)}
+        <option value="Outro município de Pernambuco">Outro município de Pernambuco</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="q-notes">Observações técnicas (tensão, altura, horário)</label>
+      <textarea
+        id="q-notes"
+        name="notes"
+        rows="3"
+        placeholder="Ex.: Laje no 3º pavimento, preciso de 40 m² de escoramento e extensão 25 m."
+      ></textarea>
+    </div>
+
+    <a
+      href="#"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="submit-wa-btn"
+      data-workspace-whatsapp
+    >
+      <Icon name="whatsapp" size={19} />
+      <span>Enviar romaneio pelo WhatsApp</span>
+    </a>
+
+    <p class="wa-helper">
+      Atendimento direto em {COMPANY.whatsappDisplay} para pessoa física e jurídica.
+    </p>
+  </form>
+</div>
+
+<script>
+  import { RENTAL_PERIOD_LABELS } from '@/lib/data/equipment';
+  import {
+    clearQuoteItems,
+    readQuoteContext,
+    readQuoteItems,
+    removeQuoteItem,
+    updateQuoteItemPeriod,
+    updateQuoteItemQuantity,
+    writeQuoteContext,
+  } from '@/lib/orcamento/quote-store';
+  import {
+    QUOTE_UPDATED_EVENT,
+    buildQuoteWhatsAppUrl,
+    formatWhatsAppQuoteMessage,
+    isRentalPeriod,
+  } from '@/lib/orcamento/whatsapp-quote';
+  import type { QuoteCustomerContext, RentalPeriod } from '@/lib/types/catalog';
+
+  const itemsWrap = document.querySelector('[data-workspace-items]') as HTMLElement | null;
+  const emptyBox = document.querySelector('[data-workspace-empty]') as HTMLElement | null;
+  const clearBtn = document.querySelector('[data-clear-quote]') as HTMLButtonElement | null;
+  const previewEl = document.querySelector('[data-manifest-preview]') as HTMLElement | null;
+  const copyBtn = document.querySelector('[data-copy-manifest]') as HTMLButtonElement | null;
+  const copyStatus = document.querySelector('[data-copy-status]') as HTMLElement | null;
+  const waBtn = document.querySelector('[data-workspace-whatsapp]') as HTMLAnchorElement | null;
+  const form = document.querySelector('[data-quote-form]') as HTMLFormElement | null;
+
+  function syncFormFromContext(ctx: QuoteCustomerContext) {
+    if (!form) return;
+    const setVal = (name: string, val: string) => {
+      const el = form.elements.namedItem(name) as
+        | HTMLInputElement
+        | HTMLSelectElement
+        | HTMLTextAreaElement
+        | null;
+      if (!el) return;
+      if (el instanceof HTMLSelectElement) {
+        const matched = [...el.options].some((opt) => opt.value === val);
+        const safeVal = matched ? val : (el.options[0]?.value ?? '');
+        if (el.value !== safeVal) el.value = safeVal;
+        return;
+      }
+      if (el.value !== val) el.value = val;
+    };
+    setVal('contactName', ctx.contactName);
+    setVal('companyOrDoc', ctx.companyOrDoc);
+    setVal('fulfillment', ctx.fulfillment);
+    setVal('cityZone', ctx.cityZone);
+    setVal('notes', ctx.notes);
+  }
+
+  function readFormContext(): QuoteCustomerContext {
+    if (!form) return readQuoteContext();
+    const getVal = (name: string) => {
+      const el = form.elements.namedItem(name) as
+        | HTMLInputElement
+        | HTMLSelectElement
+        | HTMLTextAreaElement
+        | null;
+      return el?.value ?? '';
+    };
+    return {
+      contactName: getVal('contactName'),
+      companyOrDoc: getVal('companyOrDoc'),
+      fulfillment: getVal('fulfillment') === 'retirada' ? 'retirada' : 'entrega',
+      cityZone: getVal('cityZone') || 'Recife',
+      notes: getVal('notes'),
+    };
+  }
+
+  function renderWorkspace() {
+    const items = readQuoteItems();
+    const ctx = readQuoteContext();
+    syncFormFromContext(ctx);
+
+    const messageText = formatWhatsAppQuoteMessage(items, ctx);
+    if (previewEl) previewEl.textContent = messageText;
+    if (waBtn) waBtn.href = buildQuoteWhatsAppUrl(items, ctx);
+
+    if (!itemsWrap || !emptyBox) return;
+    itemsWrap.innerHTML = '';
+
+    if (items.length === 0) {
+      emptyBox.hidden = false;
+      if (clearBtn) clearBtn.disabled = true;
+      return;
+    }
+
+    emptyBox.hidden = true;
+    if (clearBtn) clearBtn.disabled = false;
+
+    const list = document.createElement('ul');
+    list.className = 'ws-list';
+
+    for (const item of items) {
+      const li = document.createElement('li');
+      li.className = 'ws-row';
+
+      const info = document.createElement('div');
+      info.className = 'ws-row-info';
+
+      const badge = document.createElement('span');
+      badge.className =
+        item.stream === 'locacao' ? 'stream-badge stream-badge--locacao' : 'stream-badge stream-badge--armazem';
+      badge.textContent = item.stream === 'locacao' ? 'Locação' : 'Armazém';
+
+      const title = document.createElement('strong');
+      title.textContent = item.name;
+
+      const meta = document.createElement('span');
+      meta.className = 'ws-row-meta';
+      meta.textContent = `${item.code} · ${item.categoryLabel} · ${item.specLabel}`;
+
+      info.append(badge, title, meta);
+
+      const controls = document.createElement('div');
+      controls.className = 'ws-row-controls';
+
+      const qty = document.createElement('div');
+      qty.className = 'ws-qty';
+
+      const dec = document.createElement('button');
+      dec.type = 'button';
+      dec.textContent = '-';
+      dec.setAttribute('aria-label', `Diminuir quantidade de ${item.name}`);
+      dec.addEventListener('click', () => updateQuoteItemQuantity(item.id, item.quantity - 1));
+
+      const qtyVal = document.createElement('span');
+      qtyVal.className = 'tabular';
+      qtyVal.textContent = `${item.quantity} ${item.unitLabel}`;
+
+      const inc = document.createElement('button');
+      inc.type = 'button';
+      inc.textContent = '+';
+      inc.setAttribute('aria-label', `Aumentar quantidade de ${item.name}`);
+      inc.addEventListener('click', () => updateQuoteItemQuantity(item.id, item.quantity + 1));
+
+      qty.append(dec, qtyVal, inc);
+      controls.append(qty);
+
+      if (item.stream === 'locacao') {
+        const periodSel = document.createElement('select');
+        periodSel.className = 'ws-period';
+        periodSel.setAttribute('aria-label', `Período de locação para ${item.name}`);
+        (['diaria', 'semanal', 'quinzenal', 'mensal'] as RentalPeriod[]).forEach((key) => {
+          const opt = document.createElement('option');
+          opt.value = key;
+          opt.textContent = RENTAL_PERIOD_LABELS[key];
+          if (item.rentalPeriod === key) opt.selected = true;
+          periodSel.append(opt);
+        });
+        periodSel.addEventListener('change', () => {
+          if (isRentalPeriod(periodSel.value)) {
+            updateQuoteItemPeriod(item.id, periodSel.value);
+          }
+        });
+        controls.append(periodSel);
+      }
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'ws-del';
+      del.textContent = 'Remover';
+      del.addEventListener('click', () => removeQuoteItem(item.id));
+      controls.append(del);
+
+      li.append(info, controls);
+      list.append(li);
+    }
+
+    itemsWrap.append(list);
+  }
+
+  form?.addEventListener('input', () => {
+    const next = readFormContext();
+    writeQuoteContext(next);
+    const items = readQuoteItems();
+    if (previewEl) previewEl.textContent = formatWhatsAppQuoteMessage(items, next);
+    if (waBtn) waBtn.href = buildQuoteWhatsAppUrl(items, next);
+  });
+
+  form?.addEventListener('change', () => {
+    const next = readFormContext();
+    writeQuoteContext(next);
+    const items = readQuoteItems();
+    if (previewEl) previewEl.textContent = formatWhatsAppQuoteMessage(items, next);
+    if (waBtn) waBtn.href = buildQuoteWhatsAppUrl(items, next);
+  });
+
+  clearBtn?.addEventListener('click', () => {
+    clearQuoteItems();
+  });
+
+  copyBtn?.addEventListener('click', async () => {
+    const text = previewEl?.textContent ?? '';
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      if (copyStatus) copyStatus.textContent = 'Romaneio copiado para a área de transferência.';
+    } catch {
+      if (copyStatus) copyStatus.textContent = 'Selecione e copie o texto da prévia manualmente.';
+    }
+  });
+
+  window.addEventListener(QUOTE_UPDATED_EVENT, renderWorkspace);
+  renderWorkspace();
+</script>
+
+<style>
+  .quote-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.75fr);
+    align-items: start;
+    gap: 24px;
+  }
+
+  .workspace-list-col {
+    display: grid;
+    gap: 20px;
+  }
+
+  .workspace-panel,
+  .workspace-form {
+    padding: 24px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-line);
+    background: var(--color-white);
+  }
+
+  .workspace-panel--dark {
+    background: var(--color-carbon);
+    border-color: var(--color-carbon-border);
+    color: var(--color-white);
+  }
+
+  .workspace-panel--dark .panel-top {
+    border-bottom-color: var(--color-carbon-border);
+  }
+
+  .workspace-panel--dark .panel-top h2 {
+    color: var(--color-white);
+  }
+
+  .panel-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 16px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .panel-top h2,
+  .workspace-form h2 {
+    margin: 0;
+    font-size: 1.32rem;
+  }
+
+  .clear-btn,
+  .copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-line);
+    background: var(--color-paper);
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .copy-btn--dark {
+    border-color: var(--color-carbon-border);
+    background: var(--color-carbon-elevated);
+    color: var(--color-white);
+  }
+
+  .clear-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .workspace-empty {
+    padding: 6px 0 2px;
+  }
+
+  .workspace-empty[hidden] {
+    display: none;
+  }
+
+  .workspace-empty p {
+    font-size: 0.9rem;
+    color: var(--color-ink-muted);
+  }
+
+  .workspace-empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .workspace-empty-actions a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 42px;
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    background: var(--color-carbon);
+    color: var(--color-white);
+    font-size: 0.84rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .workspace-items :global(.ws-list) {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .workspace-items :global(.ws-row) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .workspace-items :global(.ws-row:last-child) {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .workspace-items :global(.ws-row-info) {
+    display: grid;
+    justify-items: start;
+    gap: 6px;
+  }
+
+  .workspace-items :global(.ws-row-meta) {
+    font-size: 0.8rem;
+    color: var(--color-ink-muted);
+  }
+
+  .workspace-items :global(.ws-row-controls) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .workspace-items :global(.ws-qty) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-line);
+    background: var(--color-white);
+  }
+
+  .workspace-items :global(.ws-qty button) {
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: var(--color-paper);
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .workspace-items :global(.ws-qty span) {
+    padding-inline: 6px;
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  .workspace-items :global(.ws-period) {
+    min-height: 40px;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-line);
+    background: var(--color-white);
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  .workspace-items :global(.ws-del) {
+    min-height: 40px;
+    padding: 6px 10px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-sm);
+    background: var(--color-white);
+    color: var(--color-red-ink);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .manifest-preview {
+    margin: 0;
+    padding: 4px 0 0;
+    background: transparent;
+    color: var(--color-white);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.82rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .copy-status {
+    margin: 12px 0 0;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--color-on-dark-muted);
+  }
+
+  .workspace-form {
+    position: sticky;
+    top: 90px;
+    display: grid;
+    gap: 14px;
+  }
+
+  .form-note {
+    font-size: 0.85rem;
+    color: var(--color-ink-muted);
+    margin: 0;
+  }
+
+  .field {
+    display: grid;
+    gap: 6px;
+  }
+
+  .field label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--color-carbon);
+  }
+
+  .field input,
+  .field select,
+  .field textarea {
+    width: 100%;
+    min-height: 42px;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-line);
+    background: var(--color-paper);
+    font-size: 0.88rem;
+  }
+
+  .field textarea {
+    min-height: 84px;
+    resize: vertical;
+  }
+
+  .submit-wa-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 50px;
+    padding: 12px 18px;
+    border-radius: var(--radius-sm);
+    background: var(--color-red);
+    color: var(--color-white);
+    font-size: 0.92rem;
+    font-weight: 800;
+    text-decoration: none;
+    transition: background-color var(--transition-fast);
+  }
+
+  .submit-wa-btn:hover {
+    background: var(--color-red-hover);
+  }
+
+  .wa-helper {
+    margin: 0;
+    font-size: 0.78rem;
+    color: var(--color-ink-muted);
+  }
+
+  @media (max-width: 960px) {
+    .quote-workspace {
+      grid-template-columns: 1fr;
+    }
+
+    .workspace-form {
+      position: static;
+    }
+  }
+</style>

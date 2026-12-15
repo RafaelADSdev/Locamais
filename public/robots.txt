@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://locamaisrecife.com.br/sitemap-index.xml
