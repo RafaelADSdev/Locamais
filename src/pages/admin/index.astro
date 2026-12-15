@@ -47,6 +47,7 @@ const rows = listing.map((product) => ({
         <p>Gerencie o catálogo de locação e armazém.</p>
       </div>
       <div class="admin-actions inventory-heading-actions">
+        {user.role === 'admin' && <a class="admin-button admin-button--secondary" href="/admin/analises">Análises</a>}
         {user.role === 'admin' && <a class="admin-button admin-button--secondary" href="/admin/usuarios">Usuários</a>}
         <a class="admin-button admin-button--primary" href="/admin/produtos/novo"><Icon name="plus" size={17} /> Novo produto</a>
       </div>

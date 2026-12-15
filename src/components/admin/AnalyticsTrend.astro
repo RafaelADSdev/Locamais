@@ -1,0 +1,79 @@
+---
+import type { TrafficDay } from '@/lib/analytics/report';
+
+interface Props {
+  series: TrafficDay[];
+  weekly: boolean;
+}
+
+const { series, weekly } = Astro.props;
+const interval = weekly ? 7 : 1;
+const formatDate = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'UTC' });
+const dateLabel = (day: string) => formatDate.format(new Date(`${day}T12:00:00Z`));
+const points = series.filter((_, index) => index % interval === 0).map((first, index) => {
+  const group = series.slice(index * interval, (index + 1) * interval);
+  const last = group.at(-1) ?? first;
+  return {
+    label: dateLabel(first.day),
+    range: first.day === last.day ? dateLabel(first.day) : `${dateLabel(first.day)} a ${dateLabel(last.day)}`,
+    views: group.reduce((sum, day) => sum + day.views, 0),
+    clicks: group.reduce((sum, day) => sum + day.clicks, 0),
+  };
+});
+const maximum = Math.max(0, ...points.map(({ views, clicks }) => Math.max(views, clicks)));
+const ceiling = Math.max(4, Math.ceil(maximum / 4) * 4);
+const labelEvery = Math.ceil(points.length / 7);
+---
+
+{maximum ? (
+  <>
+    <div class="trend-legend" aria-hidden="true"><span>Visualizações</span><span>Cliques</span></div>
+    <div class="trend-plot" aria-hidden="true">
+      <div class="trend-scale">
+        {[ceiling, ceiling * .75, ceiling * .5, ceiling * .25, 0].map((tick) => <span>{tick.toLocaleString('pt-BR')}</span>)}
+      </div>
+      <div class="trend-plot-body">
+        <div class="trend-bars" style={{ '--plot-columns': points.length }}>
+          {points.map((point) => (
+            <div class="trend-bar-pair" title={`${point.range} · ${point.views} visualizações · ${point.clicks} cliques`}>
+              <div class="trend-views" style={{ height: `${point.views / ceiling * 100}%` }}></div>
+              <div class="trend-clicks" style={{ height: `${point.clicks / ceiling * 100}%` }}></div>
+            </div>
+          ))}
+        </div>
+        <div class="trend-dates" style={{ '--plot-columns': points.length }}>
+          {points.map((point, index) => <span>{index % labelEvery === 0 ? point.label : ''}</span>)}
+        </div>
+      </div>
+    </div>
+    <details class="trend-values">
+      <summary>Ver valores do gráfico</summary>
+      <table>
+        <thead><tr><th scope="col">{weekly ? 'Semana' : 'Dia'}</th><th scope="col">Visualizações</th><th scope="col">Cliques</th></tr></thead>
+        <tbody>{points.map((point) => (
+          <tr><th scope="row">{point.range}</th><td>{point.views.toLocaleString('pt-BR')}</td><td>{point.clicks.toLocaleString('pt-BR')}</td></tr>
+        ))}</tbody>
+      </table>
+    </details>
+  </>
+) : <p class="analysis-empty">Ainda não há visualizações ou cliques de produtos para estes filtros.</p>}
+
+<style>
+  .trend-legend { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; font-size: .8rem; font-weight: 700; }
+  .trend-legend span { display: inline-flex; gap: .4rem; align-items: center; }
+  .trend-legend span::before { content: ''; width: .65rem; height: .65rem; background: var(--color-carbon); border-radius: var(--radius-xs); }
+  .trend-legend span + span::before { background: var(--color-red-ink); }
+  .trend-plot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .65rem; }
+  .trend-scale { display: flex; flex-direction: column; justify-content: space-between; height: 10rem; font-size: .67rem; color: var(--color-ink-muted); }
+  .trend-bars, .trend-dates { display: grid; grid-template-columns: repeat(var(--plot-columns), minmax(0, 1fr)); }
+  .trend-bars { height: 10rem; border-bottom: 1px solid var(--color-line); background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), var(--color-line) calc(25% - 1px) 25%); }
+  .trend-bar-pair { display: flex; gap: 2px; align-items: end; justify-content: center; padding-inline: 1px; }
+  .trend-bar-pair div { width: min(36%, .9rem); border-radius: 2px 2px 0 0; }
+  .trend-views { background: var(--color-carbon); }
+  .trend-clicks { background: var(--color-red-ink); }
+  .trend-dates span { padding-top: .35rem; font-size: .63rem; color: var(--color-ink-muted); white-space: nowrap; text-align: center; }
+  .trend-values { margin-top: 1rem; font-size: .83rem; }
+  .trend-values summary { cursor: pointer; font-weight: 700; }
+  .trend-values table { margin-top: .5rem; width: 100%; border-collapse: collapse; }
+  .trend-values :is(th,td) { padding: .35rem; border-bottom: 1px solid var(--color-line); text-align: left; }
+</style>

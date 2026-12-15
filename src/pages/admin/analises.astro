@@ -1,0 +1,154 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import AnalyticsHeatmap from '@/components/admin/AnalyticsHeatmap.astro';
+import AnalyticsTrend from '@/components/admin/AnalyticsTrend.astro';
+import { DEVICE_LABELS, PAGE_LABELS } from '@/lib/analytics/events';
+import type { AnalyticsPage } from '@/lib/analytics/events';
+import { adminClient, getCatalogUser } from '@/lib/catalog/admin-session';
+import { listCatalogRows } from '@/lib/catalog/catalog-server';
+import type { AnalyticsReport } from '@/lib/analytics/report';
+import type { ProductRow } from '@/lib/catalog/catalog-rows';
+
+export const prerender = false;
+
+const client = adminClient(Astro);
+const user = await getCatalogUser(client);
+if (!client || !user) return Astro.redirect('/admin/login', 303);
+const allowed = user.role === 'admin';
+if (!allowed) Astro.response.status = 403;
+
+const params = Astro.url.searchParams;
+const rawPeriod = Number(params.get('periodo'));
+const days = [7, 30, 90].includes(rawPeriod) ? rawPeriod : 30;
+const rawDevice = params.get('tela') ?? '';
+const device = Object.hasOwn(DEVICE_LABELS, rawDevice) ? rawDevice : '';
+const rawPage = params.get('mapa') ?? '';
+const mapPage = (Object.hasOwn(PAGE_LABELS, rawPage) ? rawPage : 'inicio') as AnalyticsPage;
+const rawProduct = params.get('produto') ?? '';
+const sort = params.get('ordem') === 'views' ? 'views' : 'clicks';
+let selectedProduct = '';
+let report: AnalyticsReport | null = null;
+let products: ProductRow[] = [];
+if (allowed) {
+  try {
+    const [published, archived] = await Promise.all([listCatalogRows(client), listCatalogRows(client, true)]);
+    products = [...published, ...archived].sort((left, right) => left.name.localeCompare(right.name, 'pt-BR'));
+    selectedProduct = products.some(({ id }) => id === rawProduct) ? rawProduct : '';
+    const { data, error } = await client.rpc('locamais_analytics_summary', {
+      period_days: days, target_device: device, target_product: selectedProduct, map_page: mapPage,
+    });
+    if (error) throw error;
+    if (data) report = data;
+  } catch (error) {
+    console.warn('Não foi possível carregar as análises do catálogo', error instanceof Error ? error.name : 'Supabase');
+  }
+  if (!report) Astro.response.status = 503;
+}
+
+const rank = [...(report?.products ?? [])].sort((left, right) => right[sort] - left[sort]
+  || right.views + right.clicks - left.views - left.clicks || left.name.localeCompare(right.name, 'pt-BR'));
+const number = new Intl.NumberFormat('pt-BR');
+const query = (order: 'views' | 'clicks') => `?${new URLSearchParams({ periodo: String(days), tela: device, produto: selectedProduct, mapa: mapPage, ordem: order })}#ranking`;
+---
+
+<AdminLayout title="Análises" signedIn>
+  <section class="container admin-wrap" aria-labelledby="analytics-title">
+    <a class="admin-back" href="/admin">← Voltar aos produtos</a>
+    <div class="admin-heading"><h1 id="analytics-title">Análises do catálogo</h1></div>
+    {!allowed ? <p class="admin-notice" role="alert">As análises estão disponíveis para administradores.</p> : !report ? (
+      <p class="admin-notice" role="alert">Não foi possível carregar as análises agora. <a href={Astro.url.pathname + Astro.url.search}>Tentar novamente</a></p>
+    ) : (
+      <>
+        <form class="admin-panel admin-panel--pad analysis-filters" method="get" action="/admin/analises">
+          <input type="hidden" name="ordem" value={sort} />
+          <label class="admin-field">Período
+            <select name="periodo">
+              {[7,30,90].map((period) => <option value={period} selected={days === period}>Últimos {period} dias</option>)}
+            </select>
+          </label>
+          <label class="admin-field">Tamanho da tela
+            <select name="tela">
+              <option value="">Todas as telas</option>
+              {Object.entries(DEVICE_LABELS).map(([value, label]) => <option value={value} selected={device === value}>{label}</option>)}
+            </select>
+          </label>
+          <label class="admin-field">Produto no gráfico
+            <select name="produto">
+              <option value="">Todos os produtos</option>
+              {products.map((product) => <option value={product.id} selected={selectedProduct === product.id}>{product.code} · {product.name}</option>)}
+            </select>
+          </label>
+          <label class="admin-field">Página no mapa
+            <select name="mapa">
+              {Object.entries(PAGE_LABELS).map(([value, label]) => <option value={value} selected={mapPage === value}>{label}</option>)}
+            </select>
+          </label>
+          <button class="admin-button admin-button--primary" type="submit">Aplicar filtros</button>
+        </form>
+
+        <dl class="analysis-totals">
+          <div><dt>Acessos às páginas</dt><dd>{number.format(report.totals.pages)}</dd></div>
+          <div><dt>Visualizações de fichas</dt><dd>{number.format(report.totals.views)}</dd></div>
+          <div><dt>Cliques em produtos</dt><dd>{number.format(report.totals.clicks)}</dd></div>
+        </dl>
+
+        <section class="admin-panel admin-panel--pad analysis-section" aria-labelledby="trend-title">
+          <h2 id="trend-title">Tráfego de produtos {days === 90 ? 'por semana' : 'por dia'}</h2>
+          <p class="analysis-description">{selectedProduct ? products.find(({ id }) => id === selectedProduct)?.name : 'Todos os produtos'} · A ficha conta uma visualização quando fica visível na tela.</p>
+          <AnalyticsTrend series={report.series} weekly={days === 90} />
+        </section>
+
+        <section class="admin-panel admin-panel--pad analysis-section" aria-labelledby="heat-title">
+          <h2 id="heat-title">Mapa de cliques</h2>
+          <p class="analysis-description">{PAGE_LABELS[mapPage]} · Cada grade representa uma área da página. As cores mais escuras indicam regiões com mais cliques.</p>
+          <AnalyticsHeatmap heat={report.heat} />
+        </section>
+
+        <section class="admin-panel admin-panel--pad analysis-section" id="ranking" aria-labelledby="ranking-title">
+          <div class="analysis-rank-header">
+            <h2 id="ranking-title">Ranking de produtos</h2>
+            <div class="analysis-rank-order" role="group" aria-label="Ordenar ranking">
+              <a href={query('clicks')} aria-current={sort === 'clicks' ? 'true' : undefined}>Por cliques</a>
+              <a href={query('views')} aria-current={sort === 'views' ? 'true' : undefined}>Por visualizações</a>
+            </div>
+          </div>
+          {rank.length ? (
+            <div class="analysis-table-wrap">
+              <table class="analysis-ranking">
+                <thead><tr><th scope="col">Produto</th><th scope="col" aria-sort={sort === 'views' ? 'descending' : undefined}>Visualizações</th><th scope="col" aria-sort={sort === 'clicks' ? 'descending' : undefined}>Cliques</th></tr></thead>
+                <tbody>{rank.map((product) => (
+                  <tr>
+                    <th scope="row"><span>{product.name}</span><small>{product.code} · {product.stream === 'locacao' ? 'Locação' : 'Armazém'}{product.archived ? ' · Excluído' : ''}</small></th>
+                    <td>{number.format(product.views)}</td><td>{number.format(product.clicks)}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          ) : <p class="analysis-empty">O ranking começa a aparecer quando as fichas recebem visualizações e cliques.</p>}
+        </section>
+      </>
+    )}
+  </section>
+</AdminLayout>
+
+<style>
+  .analysis-filters { display: grid; grid-template-columns: repeat(2, minmax(8rem, .8fr)) minmax(0, 1.5fr) minmax(10rem, 1fr) auto; gap: .75rem; align-items: end; }
+  .analysis-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; margin: 1rem 0; }
+  .analysis-totals div { min-width: 0; display: grid; gap: .4rem; border: 1px solid var(--color-line); background: var(--color-white); border-radius: var(--radius-sm); padding: clamp(.6rem, 2vw, 1.25rem); }
+  .analysis-totals dt { color: var(--color-ink-muted); font-size: .8rem; font-weight: 700; }
+  .analysis-totals dd { order: -1; margin: 0; font: 900 clamp(1.45rem, 4vw, 2.7rem)/1 var(--font-display); overflow-wrap: anywhere; }
+  .analysis-section + .analysis-section { margin-top: 1rem; }
+  .analysis-section h2 { margin: 0 0 .4rem; }
+  .analysis-description { margin: 0 0 1rem; color: var(--color-ink-muted); }
+  .analysis-section :global(.analysis-empty) { background: var(--color-paper); border-radius: var(--radius-sm); margin: .65rem 0 0; padding: .85rem; color: var(--color-ink-muted); }
+  .analysis-rank-header { display: flex; justify-content: space-between; gap: .65rem; flex-wrap: wrap; align-items: baseline; }
+  .analysis-rank-order { display: flex; gap: .75rem; flex-wrap: wrap; font-size: .82rem; font-weight: 700; }
+  .analysis-rank-order a[aria-current] { color: var(--color-red-ink); }
+  .analysis-table-wrap { margin-top: .75rem; overflow-x: auto; }
+  .analysis-ranking { width: 100%; min-width: 17rem; border-collapse: collapse; font-size: .85rem; }
+  .analysis-ranking :is(th,td) { text-align: right; padding: .6rem .45rem; border-bottom: 1px solid var(--color-line); font-variant-numeric: tabular-nums; }
+  .analysis-ranking th:first-child { text-align: left; }
+  .analysis-ranking th small { display: block; color: var(--color-ink-muted); margin-top: .2rem; font-weight: 500; }
+  @media (max-width: 900px) { .analysis-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 420px) { .analysis-filters { grid-template-columns: 1fr; } .analysis-ranking { font-size: .75rem; } }
+</style>

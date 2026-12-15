@@ -1,0 +1,55 @@
+---
+import { HEAT_COLUMNS, HEAT_ROWS, ZONE_LABELS } from '@/lib/analytics/events';
+import type { AnalyticsZone } from '@/lib/analytics/events';
+import type { AnalyticsReport } from '@/lib/analytics/report';
+
+interface Props { heat: AnalyticsReport['heat'] }
+const { heat } = Astro.props;
+const byZone = new Map<AnalyticsZone, number[]>();
+for (const point of heat) {
+  const values = byZone.get(point.zone) ?? Array<number>(HEAT_ROWS * HEAT_COLUMNS).fill(0);
+  values[point.cell] = point.clicks;
+  byZone.set(point.zone, values);
+}
+const zones = Array.from(byZone, ([zone, cells]) => ({ zone, cells, clicks: cells.reduce((sum, count) => sum + count, 0) }))
+  .sort((left, right) => right.clicks - left.clicks);
+const maximum = Math.max(1, ...heat.map(({ clicks }) => clicks));
+---
+
+{zones.length ? (
+  <>
+    <div class="heat-legend" aria-label="Escala de densidade dos cliques">
+      <span>Menos cliques</span>
+      {[1, 2, 3, 4, 5].map((level) => <span class="heat-cell" data-level={level} aria-hidden="true"></span>)}
+      <span>Mais cliques</span>
+    </div>
+    <div class="heat-zones">
+      {zones.map(({ zone, cells, clicks }) => (
+        <figure class="heat-zone">
+          <figcaption><strong>{ZONE_LABELS[zone]}</strong><span>{clicks.toLocaleString('pt-BR')} {clicks === 1 ? 'clique' : 'cliques'}</span></figcaption>
+          <div class="heat-grid" style={{ '--heat-columns': HEAT_COLUMNS }} aria-hidden="true">
+            {cells.map((count) => (
+              <span class="heat-cell" data-level={Math.ceil(count / maximum * 5)} title={`${count.toLocaleString('pt-BR')} ${count === 1 ? 'clique' : 'cliques'}`}></span>
+            ))}
+          </div>
+        </figure>
+      ))}
+    </div>
+  </>
+) : <p class="analysis-empty">Ainda não há cliques mapeados nesta página para estes filtros.</p>}
+
+<style>
+  .heat-legend { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-bottom: 1rem; color: var(--color-ink-muted); font-size: .78rem; }
+  .heat-legend .heat-cell { width: .75rem; height: .75rem; }
+  .heat-zones { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: .65rem; }
+  .heat-zone { display: grid; gap: .5rem; margin: 0; padding: .75rem; border: 1px solid var(--color-line); border-radius: var(--radius-sm); }
+  .heat-zone figcaption { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: space-between; font-size: .83rem; }
+  .heat-zone figcaption span { color: var(--color-ink-muted); }
+  .heat-grid { display: grid; grid-template-columns: repeat(var(--heat-columns), minmax(0, 1fr)); gap: 3px; }
+  .heat-cell { min-height: .75rem; background: var(--color-paper-alt); border-radius: 2px; }
+  .heat-cell[data-level='1'] { background: #fbdad6; }
+  .heat-cell[data-level='2'] { background: #f7a9a0; }
+  .heat-cell[data-level='3'] { background: #e85f51; }
+  .heat-cell[data-level='4'] { background: #c5271c; }
+  .heat-cell[data-level='5'] { background: #831912; }
+</style>

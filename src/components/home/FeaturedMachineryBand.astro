@@ -11,7 +11,7 @@ const categoryMap = new Map(EQUIPMENT_CATEGORIES.map((c) => [c.slug, c.title]));
 const featuredMachines = equipment.filter((item) => item.featuredOnHome).slice(0, 3);
 ---
 
-<section class="section section--paper" aria-labelledby="featured-machines-title">
+<section class="section section--paper" aria-labelledby="featured-machines-title" data-analytics-zone="fichas">
   <div class="container">
     <div class="section-header" data-scroll-reveal>
       <div>

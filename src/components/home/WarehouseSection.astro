@@ -13,7 +13,7 @@ const deptMap = new Map(WAREHOUSE_DEPARTMENTS.map((d) => [d.slug, d]));
 const featuredItems = warehouse.filter((item) => item.featuredOnHome).slice(0, 3);
 ---
 
-<section class="section section--paper" id="armazem" aria-labelledby="warehouse-title">
+<section class="section section--paper" id="armazem" aria-labelledby="warehouse-title" data-analytics-zone="armazem">
   <div class="container">
     <div class="section-header" data-scroll-reveal>
       <div>

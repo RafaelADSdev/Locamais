@@ -69,7 +69,7 @@ const schemaJson = JSON.stringify(buildLocalBusinessJsonLd());
 
     <script type="application/ld+json" set:html={schemaJson} />
   </head>
-  <body>
+  <body data-analytics-path={canonicalPath}>
     <a class="skip-link" href="#conteudo-principal">Pular para o conteúdo principal</a>
     <SiteHeader currentPath={canonicalPath} />
     <main id="conteudo-principal">
@@ -81,6 +81,10 @@ const schemaJson = JSON.stringify(buildLocalBusinessJsonLd());
 </html>
 
 <script>
+  import { collectCatalogAnalytics } from '@/lib/analytics/collect';
+
+  collectCatalogAnalytics();
+
   if ('IntersectionObserver' in window) {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const elements = document.querySelectorAll<HTMLElement>('[data-scroll-reveal]');

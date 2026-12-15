@@ -31,7 +31,7 @@ const directCategoryWa = buildWhatsAppDirectUrl(
   description={`${category.summary} Atendimento no Arruda, Recife e Região Metropolitana.`}
   canonicalPath={`/equipamentos/${category.slug}`}
 >
-  <section class="cat-hero">
+  <section class="cat-hero" data-analytics-zone="abertura">
     <div class="container cat-hero-grid">
       <div class="cat-hero-copy">
         <nav class="breadcrumbs" aria-label="Caminho de navegação">
@@ -95,7 +95,7 @@ const directCategoryWa = buildWhatsAppDirectUrl(
         <p>Adicione quantos equipamentos precisar ao romaneio e escolha o prazo desejado.</p>
       </div>
 
-      <div class="models-grid">
+    <div class="models-grid" data-analytics-zone="fichas">
         {items.map((item) => <EquipmentCard item={item} categoryTitle={category.title} />)}
       </div>
     </div>

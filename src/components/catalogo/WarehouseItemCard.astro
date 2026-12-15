@@ -25,7 +25,7 @@ const quotePayload = JSON.stringify({
 });
 ---
 
-<article class="wh-card" data-wh-card data-department={item.departmentSlug}>
+<article class="wh-card" data-wh-card data-analytics-product={item.id} data-department={item.departmentSlug}>
   {
     item.imageUrl ? (
       <div class="wh-media">

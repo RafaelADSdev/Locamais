@@ -38,7 +38,7 @@ const searchId = `${variant}-filter-search`;
 ---
 
 <div data-catalog-filter data-singular={singular} data-plural={plural}>
-  <section class="filter-panel" aria-labelledby={titleId}>
+  <section class="filter-panel" aria-labelledby={titleId} data-analytics-zone="busca">
     <div class="filter-header">
       <div class="filter-heading">
         <span class="filter-icon"><Icon name="sliders" size={21} /></span>
@@ -143,7 +143,7 @@ const searchId = `${variant}-filter-search`;
     </button>
   </div>
 
-  <div class="filter-results" data-filter-results>
+  <div class="filter-results" data-filter-results data-analytics-zone="fichas">
     <slot />
   </div>
 

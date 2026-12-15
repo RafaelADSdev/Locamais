@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { AnalyticsEvent } from '@/lib/analytics/events';
+import type { AnalyticsReport } from '@/lib/analytics/report';
 import { EQUIPMENT_ITEMS } from '@/lib/data/equipment';
 import { WAREHOUSE_ITEMS } from '@/lib/data/warehouse';
 import { toEquipment, toWarehouse } from './catalog-rows';
@@ -28,6 +30,11 @@ export type CatalogDatabase = {
         Args: { member_id: string; member_role: CatalogRole; member_active: boolean };
         Returns: boolean;
       };
+      locamais_record_analytics: { Args: { target_page: string; target_device: string; events: AnalyticsEvent[] }; Returns: void };
+      locamais_analytics_summary: {
+        Args: { period_days: number; target_device: string; target_product: string; map_page: string };
+        Returns: AnalyticsReport;
+      };
     };
   };
 };
@@ -53,12 +60,22 @@ export function productImageUrl(path: string | null): string | undefined {
     : `/media/produtos/${encodeURIComponent(path)}`;
 }
 
-function publicCatalogClient() {
-  const connection = catalogConnection();
-  return connection && createClient<CatalogDatabase>(connection.url, connection.key, {
+function catalogApiClient(url: string, key: string) {
+  return createClient<CatalogDatabase>(url, key, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     global: { fetch: catalogFetch },
   });
+}
+
+export function catalogServiceClient() {
+  const connection = catalogConnection();
+  const key = process.env.LOCAMAIS_SUPABASE_SERVICE_KEY;
+  return connection && key ? catalogApiClient(connection.url, key) : null;
+}
+
+function publicCatalogClient() {
+  const connection = catalogConnection();
+  return connection && catalogApiClient(connection.url, connection.key);
 }
 
 export async function listCatalogRows(client: SupabaseClient<CatalogDatabase> | null, archived = false) {

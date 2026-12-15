@@ -31,7 +31,7 @@ const quotePayload = JSON.stringify({
 });
 ---
 
-<article class="eq-card" data-eq-card data-category={item.categorySlug} data-power={item.powerType}>
+<article class="eq-card" data-eq-card data-analytics-product={item.id} data-category={item.categorySlug} data-power={item.powerType}>
   {
     item.imageUrl ? (
       <div class="eq-media">
