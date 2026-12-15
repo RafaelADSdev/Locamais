@@ -18,11 +18,38 @@ export function initCatalogFilter(root: HTMLElement) {
     searchText: normalizeSearch(card.textContent ?? ''),
   }));
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const compactView = window.matchMedia('(max-width: 620px)');
+  const filterToggle = root.querySelector<HTMLButtonElement>('[data-filter-toggle]');
+  const filterControls = root.querySelector<HTMLElement>('[data-filter-controls]');
+  const selectedCount = root.querySelector<HTMLElement>('[data-filter-selected]');
+  const showResults = root.querySelector<HTMLButtonElement>('[data-filter-show-results]');
   const easing = getComputedStyle(root).getPropertyValue('--ease-out').trim();
 
   let activeCategory = 'all';
   let activePower = 'all';
+  let expanded = false;
   let animations: Animation[] = [];
+
+  function syncPanel() {
+    if (!filterToggle || !filterControls || !showResults) return;
+    const compact = compactView.matches;
+    filterToggle.hidden = showResults.hidden = !compact;
+    filterControls.hidden = compact && !expanded;
+    filterToggle.setAttribute('aria-expanded', String(!filterControls.hidden));
+  }
+
+  filterToggle?.addEventListener('click', () => {
+    expanded = !expanded;
+    syncPanel();
+  });
+  showResults?.addEventListener('click', () => {
+    expanded = false;
+    syncPanel();
+    count.focus({ preventScroll: true });
+    count.scrollIntoView({ block: 'start' });
+  });
+  compactView.addEventListener('change', syncPanel);
+  syncPanel();
 
   const render = (animate = false) => {
     animations.forEach((animation) => animation.cancel());
@@ -58,6 +85,11 @@ export function initCatalogFilter(root: HTMLElement) {
     const status = `${visible.length} ${noun}`;
     if (count.textContent?.trim() !== status) count.textContent = status;
     const hasFilters = Boolean(query) || activeCategory !== 'all' || activePower !== 'all';
+    const selected = Number(activeCategory !== 'all') + Number(activePower !== 'all');
+    if (selectedCount) {
+      selectedCount.textContent = selected === 1 ? '1 ativo' : `${selected} ativos`;
+      selectedCount.hidden = selected === 0;
+    }
     empty.hidden = visible.length > 0;
     clear.hidden = !hasFilters || !empty.hidden;
 

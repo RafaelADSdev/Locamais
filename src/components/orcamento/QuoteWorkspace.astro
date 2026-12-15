@@ -584,4 +584,13 @@ import { COMPANY, LOGISTICS_ZONES } from '@/lib/data/company';
       position: static;
     }
   }
+
+  @media (max-width: 620px) {
+    .workspace-panel,
+    .workspace-form { min-width: 0; padding: 14px; }
+    .workspace-items :global(.ws-qty button) { min-width: 42px; min-height: 44px; }
+    .workspace-items :global(.ws-period), .workspace-items :global(.ws-del),
+    .field input, .field select, .field textarea { min-height: 44px; }
+    .workspace-items :global(.ws-row-info) { min-width: 0; overflow-wrap: anywhere; }
+  }
 </style>

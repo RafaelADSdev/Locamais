@@ -20,6 +20,10 @@ const waLink = buildWhatsAppDirectUrl(
         Entre em contato direto pelo WhatsApp, ligue para a central ou retire seus equipamentos e
         materiais no endereço de Recife.
       </p>
+      <div class="contact-mobile-actions">
+        <a href={waLink} target="_blank" rel="noopener noreferrer"><Icon name="whatsapp" size={17} /> WhatsApp</a>
+        <a href="#solicitar-orcamento">Formulário <Icon name="arrow-right" size={16} /></a>
+      </div>
     </div>
   </section>
 
@@ -95,7 +99,7 @@ const waLink = buildWhatsAppDirectUrl(
         </article>
       </div>
 
-      <form class="contact-form" aria-labelledby="contact-form-title" data-contact-form>
+      <form class="contact-form" id="solicitar-orcamento" aria-labelledby="contact-form-title" data-contact-form>
         <header class="form-header">
           <div class="form-heading">
             <h2 id="contact-form-title">Solicite um orçamento</h2>
@@ -377,9 +381,17 @@ const waLink = buildWhatsAppDirectUrl(
     background: var(--color-red-hover);
   }
 
+  .contact-mobile-actions { display: none; }
+
   @media (max-width: 900px) {
     .contact-grid {
       grid-template-columns: 1fr;
     }
+  }
+
+  @media (max-width: 620px) {
+    .contact-mobile-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .contact-mobile-actions a { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--color-carbon-border); border-radius: var(--radius-sm); color: var(--color-white); font-size: .8rem; font-weight: 800; text-decoration: none; }
+    .contact-mobile-actions a:first-child { background: var(--color-red-ink); border-color: var(--color-red-ink); }
   }
 </style>

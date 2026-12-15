@@ -36,13 +36,24 @@ const maximum = Math.max(1, ...heat.map(({ clicks }) => clicks));
       ))}
     </div>
   </>
-) : <p class="analysis-empty">Ainda não há cliques mapeados nesta página para estes filtros.</p>}
+) : (
+  <div class="heat-preview">
+    <div class="heat-grid" style={{ '--heat-columns': HEAT_COLUMNS }} aria-hidden="true">
+      {Array.from({ length: HEAT_COLUMNS * HEAT_ROWS }, () => <span class="heat-cell"></span>)}
+    </div>
+    <p>Sem cliques mapeados nesta página para o período.</p>
+  </div>
+)}
 
 <style>
   .heat-legend { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-bottom: 1rem; color: var(--color-ink-muted); font-size: .78rem; }
   .heat-legend .heat-cell { width: .75rem; height: .75rem; }
-  .heat-zones { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: .65rem; }
-  .heat-zone { display: grid; gap: .5rem; margin: 0; padding: .75rem; border: 1px solid var(--color-line); border-radius: var(--radius-sm); }
+  .heat-zones { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: .65rem; }
+  .heat-zone, .heat-preview { display: grid; gap: .6rem; margin: 0; padding: .75rem; border: 1px solid var(--color-line); border-radius: var(--radius-sm); }
+  .heat-preview { min-height: 10rem; align-content: center; background: var(--color-paper); }
+  .heat-preview .heat-grid { gap: 4px; }
+  .heat-preview .heat-cell { min-height: 1.05rem; background: var(--color-white); border: 1px solid var(--color-line); }
+  .heat-preview p { margin: .25rem 0 0; color: var(--color-ink-muted); font-size: .78rem; text-align: center; }
   .heat-zone figcaption { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: space-between; font-size: .83rem; }
   .heat-zone figcaption span { color: var(--color-ink-muted); }
   .heat-grid { display: grid; grid-template-columns: repeat(var(--heat-columns), minmax(0, 1fr)); gap: 3px; }

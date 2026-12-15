@@ -44,7 +44,9 @@
   .admin-brand { gap: .5rem; }
   .admin-brand span { padding-left: .5rem; }
   .admin-top--signed-in .admin-brand span { display: none; }
+  .admin-top--signed-in .admin-top-inner { gap: .5rem; }
   .admin-top--signed-in .admin-nav { gap: .55rem; }
+  .admin-nav :is(a, button) { min-height: 44px; }
   .admin-heading { align-items: start; flex-direction: column; }
 }
 @media (max-width: 375px) {

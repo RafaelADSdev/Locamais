@@ -148,8 +148,7 @@ body {
   caret-color: var(--color-red);
 }
 
-body.nav-open,
-body.drawer-open {
+html:has(body.nav-open, body.drawer-open) {
   overflow: hidden;
 }
 
@@ -248,6 +247,16 @@ p:last-child {
 
 .section {
   padding-block: clamp(56px, 7vw, 96px);
+}
+
+@media (max-width: 767px) {
+  html { scroll-padding-top: 76px; }
+
+  .section { padding-block: clamp(34px, 8vw, 55px); }
+
+  body :is(main, .quote-drawer) :is(input:not([type='hidden'], [type='checkbox'], [type='radio'], [type='range'], [type='submit'], [type='button']), select, textarea):not([hidden]) {
+    font-size: max(1rem, 16px);
+  }
 }
 
 .section--white {

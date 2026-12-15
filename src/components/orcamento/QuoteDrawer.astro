@@ -439,7 +439,9 @@ import { LOGISTICS_ZONES } from '@/lib/data/company';
 
   .drawer-body {
     flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 18px 22px;
   }
 
@@ -642,5 +644,16 @@ import { LOGISTICS_ZONES } from '@/lib/data/company';
     border: 2px solid var(--color-carbon);
     color: var(--color-carbon);
     background: var(--color-white);
+  }
+
+  @media (max-width: 620px) {
+    .drawer-panel { max-height: 100dvh; }
+    .drawer-head { padding: 12px 14px; align-items: center; }
+    .drawer-close { width: 44px; height: 44px; }
+    .drawer-body { padding: 12px 14px; }
+    .drawer-footer { padding: 12px 14px max(14px, env(safe-area-inset-bottom)); gap: 8px; }
+    .drawer-zone-row select, .drawer-body :global(.drawer-period-select) { min-height: 44px; }
+    .drawer-body :global(.drawer-qty-box button) { width: 42px; height: 44px; }
+    .drawer-body :global(.drawer-item-title) { overflow-wrap: anywhere; }
   }
 </style>

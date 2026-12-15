@@ -4,7 +4,7 @@ export const PAGE_LABELS = {
 } as const;
 
 export const ZONE_LABELS = {
-  cabecalho: 'Cabeçalho e navegação', abertura: 'Abertura da página', simulador: 'Simulador de obra',
+  cabecalho: 'Cabeçalho e navegação', menu: 'Menu de navegação', abertura: 'Abertura da página', simulador: 'Simulador de obra',
   busca: 'Busca e filtros', fichas: 'Fichas de produtos', cobertura: 'Cobertura de entregas',
   armazem: 'Destaques do armazém', conteudo: 'Área de conteúdo', romaneio: 'Romaneio', rodape: 'Rodapé',
 } as const;

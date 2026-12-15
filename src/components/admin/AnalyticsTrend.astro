@@ -22,15 +22,14 @@ const points = series.filter((_, index) => index % interval === 0).map((first, i
 });
 const maximum = Math.max(0, ...points.map(({ views, clicks }) => Math.max(views, clicks)));
 const ceiling = Math.max(4, Math.ceil(maximum / 4) * 4);
-const labelEvery = Math.ceil(points.length / 7);
+const labelEvery = Math.max(1, Math.ceil(points.length / 6));
 ---
 
-{maximum ? (
-  <>
-    <div class="trend-legend" aria-hidden="true"><span>Visualizações</span><span>Cliques</span></div>
-    <div class="trend-plot" aria-hidden="true">
-      <div class="trend-scale">
-        {[ceiling, ceiling * .75, ceiling * .5, ceiling * .25, 0].map((tick) => <span>{tick.toLocaleString('pt-BR')}</span>)}
+<div class="trend-legend" aria-hidden="true"><span>Visualizações</span><span>Cliques</span></div>
+<div class="trend-chart">
+  <div class="trend-plot" aria-hidden="true">
+      <div class:list={['trend-scale', !maximum && 'trend-scale--empty']}>
+        {(maximum ? [ceiling, ceiling * .75, ceiling * .5, ceiling * .25, 0] : [0]).map((tick) => <span>{tick.toLocaleString('pt-BR')}</span>)}
       </div>
       <div class="trend-plot-body">
         <div class="trend-bars" style={{ '--plot-columns': points.length }}>
@@ -45,7 +44,10 @@ const labelEvery = Math.ceil(points.length / 7);
           {points.map((point, index) => <span>{index % labelEvery === 0 ? point.label : ''}</span>)}
         </div>
       </div>
-    </div>
+  </div>
+  {!maximum && <p class="trend-empty">Sem visualizações ou cliques neste período.</p>}
+</div>
+{maximum > 0 && (
     <details class="trend-values">
       <summary>Ver valores do gráfico</summary>
       <table>
@@ -55,25 +57,31 @@ const labelEvery = Math.ceil(points.length / 7);
         ))}</tbody>
       </table>
     </details>
-  </>
-) : <p class="analysis-empty">Ainda não há visualizações ou cliques de produtos para estes filtros.</p>}
+)}
 
 <style>
-  .trend-legend { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; font-size: .8rem; font-weight: 700; }
+  .trend-legend { display: flex; gap: .8rem; flex-wrap: wrap; margin-bottom: .85rem; font-size: .74rem; font-weight: 750; color: var(--color-ink-muted); }
   .trend-legend span { display: inline-flex; gap: .4rem; align-items: center; }
   .trend-legend span::before { content: ''; width: .65rem; height: .65rem; background: var(--color-carbon); border-radius: var(--radius-xs); }
   .trend-legend span + span::before { background: var(--color-red-ink); }
-  .trend-plot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .65rem; }
-  .trend-scale { display: flex; flex-direction: column; justify-content: space-between; height: 10rem; font-size: .67rem; color: var(--color-ink-muted); }
+  .trend-chart { position: relative; --trend-height: clamp(10rem, 19vw, 14rem); }
+  .trend-plot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .6rem; }
+  .trend-scale { display: flex; flex-direction: column; justify-content: space-between; height: var(--trend-height); font-size: .67rem; color: var(--color-ink-muted); text-align: end; font-variant-numeric: tabular-nums; }
+  .trend-scale--empty { justify-content: end; }
   .trend-bars, .trend-dates { display: grid; grid-template-columns: repeat(var(--plot-columns), minmax(0, 1fr)); }
-  .trend-bars { height: 10rem; border-bottom: 1px solid var(--color-line); background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), var(--color-line) calc(25% - 1px) 25%); }
+  .trend-bars { height: var(--trend-height); border-bottom: 1px solid var(--color-line); background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), var(--color-line) calc(25% - 1px) 25%); }
   .trend-bar-pair { display: flex; gap: 2px; align-items: end; justify-content: center; padding-inline: 1px; }
   .trend-bar-pair div { width: min(36%, .9rem); border-radius: 2px 2px 0 0; }
   .trend-views { background: var(--color-carbon); }
   .trend-clicks { background: var(--color-red-ink); }
   .trend-dates span { padding-top: .35rem; font-size: .63rem; color: var(--color-ink-muted); white-space: nowrap; text-align: center; }
+  .trend-chart .trend-empty { position: absolute; top: 43%; left: 50%; transform: translate(-50%, -50%); width: max-content; max-width: calc(100% - 3rem); margin: 0; padding: .55rem .75rem; border: 1px solid var(--color-line); border-radius: var(--radius-sm); color: var(--color-ink-muted); background: var(--color-white); text-align: center; font-size: .78rem; }
   .trend-values { margin-top: 1rem; font-size: .83rem; }
   .trend-values summary { cursor: pointer; font-weight: 700; }
   .trend-values table { margin-top: .5rem; width: 100%; border-collapse: collapse; }
   .trend-values :is(th,td) { padding: .35rem; border-bottom: 1px solid var(--color-line); text-align: left; }
+  @media (max-width: 440px) {
+    .trend-dates span { font-size: .58rem; }
+    .trend-values :is(th,td) { font-size: .72rem; }
+  }
 </style>

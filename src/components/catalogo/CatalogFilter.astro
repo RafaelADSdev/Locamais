@@ -35,6 +35,7 @@ const {
 const technicalLinks = categories.filter((category) => category.href);
 const titleId = `${variant}-filter-title`;
 const searchId = `${variant}-filter-search`;
+const controlsId = `${variant}-filter-controls`;
 ---
 
 <div data-catalog-filter data-singular={singular} data-plural={plural}>
@@ -52,6 +53,14 @@ const searchId = `${variant}-filter-search`;
       </div>
     </div>
 
+    <button class="mobile-filter-toggle" type="button" aria-controls={controlsId} aria-expanded="false" data-filter-toggle hidden>
+      <Icon name="sliders" size={17} />
+      <span>Filtros de catálogo</span>
+      <span class="mobile-filter-count" data-filter-selected hidden></span>
+      <Icon name="chevron-down" size={17} class="mobile-filter-chevron" />
+    </button>
+
+    <div id={controlsId} class="filter-controls" data-filter-controls>
     <div role="group" aria-labelledby={`${variant}-category-label`}>
       <div class="category-heading">
         <span class="filter-label" id={`${variant}-category-label`}>{categoryLabel}</span>
@@ -128,11 +137,13 @@ const searchId = `${variant}-filter-search`;
         )}
       </div>
     )}
+      <button type="button" class="mobile-filter-results" data-filter-show-results hidden>Ver resultados <Icon name="arrow-right" size={16} /></button>
+    </div>
   </section>
 
   <div class="filter-result-bar">
     <div>
-      <p role="status" class="filter-count tabular" data-filter-count>
+      <p role="status" class="filter-count tabular" data-filter-count tabindex="-1">
         {total} {total === 1 ? singular : plural}
       </p>
       {resultNote && <p class="filter-note">{resultNote}</p>}
@@ -161,6 +172,8 @@ const searchId = `${variant}-filter-search`;
 </script>
 
 <style>
+  .filter-controls[hidden], .mobile-filter-toggle, .mobile-filter-results { display: none; }
+
   .filter-panel {
     padding: clamp(14px, 2vw, 24px);
     border: 1px solid var(--color-line);
@@ -605,6 +618,31 @@ const searchId = `${variant}-filter-search`;
     .filter-results {
       grid-template-columns: 1fr;
     }
+
+    .filter-panel:has(.mobile-filter-toggle:not([hidden])) .filter-header { padding-bottom: 0; margin-bottom: 8px; border-bottom: 0; }
+    .filter-panel:has(.mobile-filter-toggle:not([hidden])) .filter-heading { display: none; }
+
+    .mobile-filter-toggle:not([hidden]), .mobile-filter-results:not([hidden]) {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 10px;
+      border: 1px solid var(--color-line);
+      border-radius: var(--radius-sm);
+      background: var(--color-white);
+      color: var(--color-carbon);
+      font-size: .8rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .mobile-filter-toggle :global(.mobile-filter-chevron) { margin-inline-start: auto; }
+    .mobile-filter-toggle[aria-expanded='true'] :global(.mobile-filter-chevron) { transform: rotate(180deg); }
+    .mobile-filter-count:not([hidden]) { padding: 2px 6px; border-radius: var(--radius-xs); background: var(--color-red-soft); color: var(--color-red-ink); }
+    .mobile-filter-toggle:not([hidden]) + .filter-controls:not([hidden]) { margin-top: 12px; }
+    .mobile-filter-results:not([hidden]) { justify-content: center; margin-top: 12px; background: var(--color-carbon); color: var(--color-white); }
   }
 
   @media (prefers-reduced-motion: reduce) {

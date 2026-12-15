@@ -96,8 +96,8 @@ const heroWhatsAppUrl = buildWhatsAppDirectUrl(
       <div class="dispatch-media">
         <Image
           src={HERO_DEPOT_IMAGE}
-          widths={[480, 760, 1120]}
-          sizes="(max-width: 960px) 100vw, 48vw"
+          widths={[360, 480, 760, 1120]}
+          sizes="(max-width: 640px) calc(100vw - 28px), (max-width: 980px) 95vw, 48vw"
           alt="Pátio organizado da LocaMais com betoneiras, andaimes metálicos e compactadores prontos para expedição"
           loading="eager"
           fetchpriority="high"
@@ -606,6 +606,8 @@ const heroWhatsAppUrl = buildWhatsAppDirectUrl(
       grid-template-columns: minmax(0, 1fr);
     }
 
+    .sim-field select { min-height: 44px; }
+
     .stage-add-all,
     .stage-direct-wa {
       padding-inline: 10px;
@@ -615,5 +617,9 @@ const heroWhatsAppUrl = buildWhatsAppDirectUrl(
     .hero-catalog-link {
       width: 100%;
     }
+  }
+
+  @media (max-width: 370px) {
+    .stage-tab { padding-inline: 2px; white-space: normal; line-height: 1.2; overflow-wrap: anywhere; }
   }
 </style>

@@ -2,6 +2,7 @@
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import AnalyticsHeatmap from '@/components/admin/AnalyticsHeatmap.astro';
 import AnalyticsTrend from '@/components/admin/AnalyticsTrend.astro';
+import Icon from '@/components/ui/Icon.astro';
 import { DEVICE_LABELS, PAGE_LABELS } from '@/lib/analytics/events';
 import type { AnalyticsPage } from '@/lib/analytics/events';
 import { adminClient, getCatalogUser } from '@/lib/catalog/admin-session';
@@ -49,18 +50,42 @@ const rank = [...(report?.products ?? [])].sort((left, right) => right[sort] - l
   || right.views + right.clicks - left.views - left.clicks || left.name.localeCompare(right.name, 'pt-BR'));
 const number = new Intl.NumberFormat('pt-BR');
 const query = (order: 'views' | 'clicks') => `?${new URLSearchParams({ periodo: String(days), tela: device, produto: selectedProduct, mapa: mapPage, ordem: order })}#ranking`;
+const start = report?.series[0]?.day;
+const end = report?.series.at(-1)?.day;
+const dateFormat = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const dateRange = start && end ? dateFormat.formatRange(new Date(`${start}T12:00:00Z`), new Date(`${end}T12:00:00Z`)) : '';
+const chartProduct = products.find(({ id }) => id === selectedProduct);
+const metrics = [
+  { key: 'pages', label: 'Acessos às páginas', icon: 'chart', highlight: true },
+  { key: 'views', label: 'Visualizações de fichas', icon: 'eye', highlight: false },
+  { key: 'clicks', label: 'Cliques em produtos', icon: 'cursor', highlight: false },
+] as const;
 ---
 
 <AdminLayout title="Análises" signedIn>
-  <section class="container admin-wrap" aria-labelledby="analytics-title">
+  <section class="container admin-wrap analysis-page" aria-labelledby="analytics-title">
     <a class="admin-back" href="/admin">← Voltar aos produtos</a>
-    <div class="admin-heading"><h1 id="analytics-title">Análises do catálogo</h1></div>
+    <header class="analysis-titlebar">
+      <h1 id="analytics-title">Análises do catálogo</h1>
+      {dateRange && <span class="analysis-dates"><Icon name="clock" size={16} /> {dateRange}</span>}
+    </header>
     {!allowed ? <p class="admin-notice" role="alert">As análises estão disponíveis para administradores.</p> : !report ? (
       <p class="admin-notice" role="alert">Não foi possível carregar as análises agora. <a href={Astro.url.pathname + Astro.url.search}>Tentar novamente</a></p>
     ) : (
       <>
-        <form class="admin-panel admin-panel--pad analysis-filters" method="get" action="/admin/analises">
-          <input type="hidden" name="ordem" value={sort} />
+        <dl class="analysis-totals">
+          {metrics.map(({ key, label, icon, highlight }) => (
+            <div class:list={['analysis-metric', highlight && 'analysis-metric--primary']}>
+              <dt>{label}<span class="analysis-metric-icon" aria-hidden="true"><Icon name={icon} size={20} /></span></dt>
+              <dd>{number.format(report.totals[key])}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <details class="admin-panel analysis-filter-panel" data-analysis-filters open>
+          <summary><Icon name="sliders" size={17} /> Filtros <span>{device ? DEVICE_LABELS[device as keyof typeof DEVICE_LABELS] : 'Todas as telas'}</span><Icon name="chevron-down" class="analysis-filter-chevron" size={16} /></summary>
+          <form class="analysis-filters" method="get" action="/admin/analises">
+            <input type="hidden" name="ordem" value={sort} />
           <label class="admin-field">Período
             <select name="periodo">
               {[7,30,90].map((period) => <option value={period} selected={days === period}>Últimos {period} dias</option>)}
@@ -83,72 +108,132 @@ const query = (order: 'views' | 'clicks') => `?${new URLSearchParams({ periodo: 
               {Object.entries(PAGE_LABELS).map(([value, label]) => <option value={value} selected={mapPage === value}>{label}</option>)}
             </select>
           </label>
-          <button class="admin-button admin-button--primary" type="submit">Aplicar filtros</button>
-        </form>
+            <button class="admin-button admin-button--primary" type="submit"><Icon name="sliders" size={16} /> Aplicar filtros</button>
+          </form>
+        </details>
 
-        <dl class="analysis-totals">
-          <div><dt>Acessos às páginas</dt><dd>{number.format(report.totals.pages)}</dd></div>
-          <div><dt>Visualizações de fichas</dt><dd>{number.format(report.totals.views)}</dd></div>
-          <div><dt>Cliques em produtos</dt><dd>{number.format(report.totals.clicks)}</dd></div>
-        </dl>
+        <div class="analysis-overview">
+          <section class="admin-panel admin-panel--pad analysis-section" aria-labelledby="trend-title">
+            <div class="analysis-section-header">
+              <span class="analysis-section-icon"><Icon name="chart" size={19} /></span>
+              <div>
+                <h2 id="trend-title">Tráfego de produtos {days === 90 ? 'por semana' : 'por dia'}</h2>
+                <p class="analysis-description">{chartProduct?.name ?? 'Todos os produtos'}</p>
+              </div>
+            </div>
+            <AnalyticsTrend series={report.series} weekly={days === 90} />
+          </section>
 
-        <section class="admin-panel admin-panel--pad analysis-section" aria-labelledby="trend-title">
-          <h2 id="trend-title">Tráfego de produtos {days === 90 ? 'por semana' : 'por dia'}</h2>
-          <p class="analysis-description">{selectedProduct ? products.find(({ id }) => id === selectedProduct)?.name : 'Todos os produtos'} · A ficha conta uma visualização quando fica visível na tela.</p>
-          <AnalyticsTrend series={report.series} weekly={days === 90} />
-        </section>
-
-        <section class="admin-panel admin-panel--pad analysis-section" aria-labelledby="heat-title">
-          <h2 id="heat-title">Mapa de cliques</h2>
-          <p class="analysis-description">{PAGE_LABELS[mapPage]} · Cada grade representa uma área da página. As cores mais escuras indicam regiões com mais cliques.</p>
-          <AnalyticsHeatmap heat={report.heat} />
-        </section>
+          <section class="admin-panel admin-panel--pad analysis-section" aria-labelledby="heat-title">
+            <div class="analysis-section-header">
+              <span class="analysis-section-icon"><Icon name="map-pin" size={19} /></span>
+              <div><h2 id="heat-title">Mapa de cliques</h2><p class="analysis-description">{PAGE_LABELS[mapPage]}</p></div>
+            </div>
+            <AnalyticsHeatmap heat={report.heat} />
+          </section>
+        </div>
 
         <section class="admin-panel admin-panel--pad analysis-section" id="ranking" aria-labelledby="ranking-title">
           <div class="analysis-rank-header">
-            <h2 id="ranking-title">Ranking de produtos</h2>
+            <div class="analysis-section-header">
+              <span class="analysis-section-icon"><Icon name="package" size={19} /></span>
+              <h2 id="ranking-title">Ranking de produtos</h2>
+            </div>
             <div class="analysis-rank-order" role="group" aria-label="Ordenar ranking">
               <a href={query('clicks')} aria-current={sort === 'clicks' ? 'true' : undefined}>Por cliques</a>
               <a href={query('views')} aria-current={sort === 'views' ? 'true' : undefined}>Por visualizações</a>
             </div>
           </div>
-          {rank.length ? (
-            <div class="analysis-table-wrap">
+          <div class="analysis-table-wrap">
               <table class="analysis-ranking">
-                <thead><tr><th scope="col">Produto</th><th scope="col" aria-sort={sort === 'views' ? 'descending' : undefined}>Visualizações</th><th scope="col" aria-sort={sort === 'clicks' ? 'descending' : undefined}>Cliques</th></tr></thead>
-                <tbody>{rank.map((product) => (
+                <thead><tr><th scope="col" class="analysis-position"><span class="sr-only">Posição</span><span aria-hidden="true">#</span></th><th scope="col">Produto</th><th scope="col" aria-sort={sort === 'views' ? 'descending' : undefined}>Visualizações</th><th scope="col" aria-sort={sort === 'clicks' ? 'descending' : undefined}>Cliques</th></tr></thead>
+                <tbody>{rank.length ? rank.map((product, index) => (
                   <tr>
+                    <td class="analysis-position">{index + 1}</td>
                     <th scope="row"><span>{product.name}</span><small>{product.code} · {product.stream === 'locacao' ? 'Locação' : 'Armazém'}{product.archived ? ' · Excluído' : ''}</small></th>
                     <td>{number.format(product.views)}</td><td>{number.format(product.clicks)}</td>
                   </tr>
-                ))}</tbody>
+                )) : <tr><td colspan="4" class="analysis-rank-empty">As fichas entram no ranking conforme recebem visualizações ou cliques.</td></tr>}</tbody>
               </table>
-            </div>
-          ) : <p class="analysis-empty">O ranking começa a aparecer quando as fichas recebem visualizações e cliques.</p>}
+          </div>
         </section>
       </>
     )}
   </section>
 </AdminLayout>
 
+<script>
+  const filters = document.querySelector<HTMLDetailsElement>('[data-analysis-filters]');
+  const narrow = window.matchMedia('(max-width: 620px)');
+  function adaptFilters() {
+    if (filters) filters.open = !narrow.matches;
+  }
+  adaptFilters();
+  narrow.addEventListener('change', adaptFilters);
+</script>
+
 <style>
-  .analysis-filters { display: grid; grid-template-columns: repeat(2, minmax(8rem, .8fr)) minmax(0, 1.5fr) minmax(10rem, 1fr) auto; gap: .75rem; align-items: end; }
-  .analysis-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; margin: 1rem 0; }
-  .analysis-totals div { min-width: 0; display: grid; gap: .4rem; border: 1px solid var(--color-line); background: var(--color-white); border-radius: var(--radius-sm); padding: clamp(.6rem, 2vw, 1.25rem); }
-  .analysis-totals dt { color: var(--color-ink-muted); font-size: .8rem; font-weight: 700; }
-  .analysis-totals dd { order: -1; margin: 0; font: 900 clamp(1.45rem, 4vw, 2.7rem)/1 var(--font-display); overflow-wrap: anywhere; }
-  .analysis-section + .analysis-section { margin-top: 1rem; }
-  .analysis-section h2 { margin: 0 0 .4rem; }
-  .analysis-description { margin: 0 0 1rem; color: var(--color-ink-muted); }
-  .analysis-section :global(.analysis-empty) { background: var(--color-paper); border-radius: var(--radius-sm); margin: .65rem 0 0; padding: .85rem; color: var(--color-ink-muted); }
-  .analysis-rank-header { display: flex; justify-content: space-between; gap: .65rem; flex-wrap: wrap; align-items: baseline; }
-  .analysis-rank-order { display: flex; gap: .75rem; flex-wrap: wrap; font-size: .82rem; font-weight: 700; }
-  .analysis-rank-order a[aria-current] { color: var(--color-red-ink); }
-  .analysis-table-wrap { margin-top: .75rem; overflow-x: auto; }
+  .analysis-page { --analysis-gap: clamp(.75rem, 1.5vw, 1.15rem); }
+  .analysis-titlebar { display: flex; justify-content: space-between; align-items: end; gap: .7rem 1rem; flex-wrap: wrap; margin-bottom: 1.35rem; }
+  .analysis-titlebar h1 { margin: 0; font-size: clamp(2.35rem, 4.4vw, 3.6rem); letter-spacing: -.035em; }
+  .analysis-dates { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.15rem; padding: .35rem .65rem; border: 1px solid var(--color-line); border-radius: var(--radius-sm); color: var(--color-ink-muted); background: var(--color-white); font-size: .74rem; font-weight: 700; }
+  .analysis-dates :global(svg) { color: var(--color-red-ink); }
+  .analysis-filter-panel { margin-bottom: var(--analysis-gap); }
+  .analysis-filter-panel summary { display: none; }
+  .analysis-filters { display: grid; grid-template-columns: repeat(2, minmax(8rem, .8fr)) minmax(0, 1.5fr) minmax(10rem, 1fr) auto; gap: .7rem; align-items: end; padding: clamp(.8rem, 2vw, 1.1rem); }
+  .analysis-filters .admin-field { font-size: .76rem; }
+  .analysis-filters select { background-color: var(--color-paper); border-color: var(--color-line); }
+  .analysis-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--analysis-gap); margin: 0 0 var(--analysis-gap); }
+  .analysis-metric { position: relative; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: .3rem; border: 1px solid var(--color-line); border-radius: var(--radius-lg); padding: clamp(.65rem, 2vw, 1.35rem); background: var(--color-white); }
+  .analysis-metric dt { grid-row: 2; font-size: clamp(.68rem, 1.3vw, .85rem); font-weight: 750; color: var(--color-ink-muted); }
+  .analysis-metric dd { grid-row: 1; margin: 0; padding-inline-end: 2.6rem; font: 900 clamp(1.7rem, 4vw, 3.15rem)/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -.035em; overflow-wrap: anywhere; }
+  .analysis-metric-icon, .analysis-section-icon { display: grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; border-radius: var(--radius-sm); color: var(--color-red-ink); background: var(--color-red-soft); }
+  .analysis-metric-icon { position: absolute; inset-inline-end: clamp(.65rem, 2vw, 1.35rem); top: clamp(.65rem, 2vw, 1.35rem); }
+  .analysis-metric--primary { background: var(--color-carbon); border-color: var(--color-carbon); color: var(--color-on-dark); }
+  .analysis-metric--primary dt { color: var(--color-on-dark-muted); }
+  .analysis-metric--primary .analysis-metric-icon { color: var(--color-red-on-dark); background: var(--color-carbon-elevated); border: 1px solid var(--color-carbon-border); }
+  .analysis-overview { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); align-items: stretch; gap: var(--analysis-gap); margin-bottom: var(--analysis-gap); }
+  .analysis-section { min-width: 0; border-radius: var(--radius-lg); padding: clamp(1rem, 2.2vw, 1.45rem); }
+  .analysis-section-header { display: flex; align-items: center; gap: .75rem; margin: 0 0 1rem; }
+  .analysis-section h2 { margin: 0; font-size: 1.35rem; }
+  .analysis-section .analysis-description { margin: .15rem 0 0; color: var(--color-ink-muted); font-size: .79rem; }
+  .analysis-rank-header { display: flex; justify-content: space-between; gap: .65rem; flex-wrap: wrap; align-items: center; }
+  .analysis-rank-header .analysis-section-header { margin: 0; }
+  .analysis-rank-order { display: flex; flex-wrap: wrap; gap: .2rem; padding: .2rem; border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-paper); font-size: .74rem; font-weight: 750; }
+  .analysis-rank-order a { padding: .35rem .6rem; text-decoration: none; }
+  .analysis-rank-order a:hover { text-decoration: underline; }
+  .analysis-rank-order a[aria-current] { color: var(--color-red-ink); background: var(--color-white); box-shadow: 0 0 0 1px var(--color-line); border-radius: var(--radius-xs); }
+  .analysis-table-wrap { margin-top: .95rem; overflow-x: auto; border: 1px solid var(--color-line); border-radius: var(--radius-sm); }
   .analysis-ranking { width: 100%; min-width: 17rem; border-collapse: collapse; font-size: .85rem; }
-  .analysis-ranking :is(th,td) { text-align: right; padding: .6rem .45rem; border-bottom: 1px solid var(--color-line); font-variant-numeric: tabular-nums; }
-  .analysis-ranking th:first-child { text-align: left; }
-  .analysis-ranking th small { display: block; color: var(--color-ink-muted); margin-top: .2rem; font-weight: 500; }
-  @media (max-width: 900px) { .analysis-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 420px) { .analysis-filters { grid-template-columns: 1fr; } .analysis-ranking { font-size: .75rem; } }
+  .analysis-ranking thead { background: var(--color-paper); }
+  .analysis-ranking thead th { color: var(--color-ink-muted); font-size: .74rem; }
+  .analysis-ranking :is(th,td) { padding: .65rem .75rem; border-bottom: 1px solid var(--color-line); text-align: right; font-variant-numeric: tabular-nums; }
+  .analysis-ranking :is(th[scope='row'], th:nth-child(2)) { text-align: left; }
+  .analysis-ranking .analysis-position { width: 2rem; color: var(--color-ink-muted); text-align: center; }
+  .analysis-ranking td:last-child { font-weight: 750; }
+  .analysis-ranking tbody tr:last-child :is(th,td) { border: 0; }
+  .analysis-ranking .analysis-rank-empty { padding: 1.6rem .65rem; color: var(--color-ink-muted); font-size: .8rem; text-align: center; font-weight: 500; }
+  .analysis-ranking th small { display: block; color: var(--color-ink-muted); margin-top: .18rem; font-weight: 500; }
+  @media (max-width: 900px) {
+    .analysis-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .analysis-overview { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 620px) {
+    .analysis-filter-panel summary { display: flex; align-items: center; gap: .45rem; min-height: 44px; padding: .55rem .75rem; cursor: pointer; font-size: .82rem; font-weight: 800; }
+    .analysis-filter-panel summary::-webkit-details-marker { display: none; }
+    .analysis-filter-panel summary span { margin-inline-start: auto; color: var(--color-ink-muted); font-size: .72rem; font-weight: 650; }
+    .analysis-filter-panel[open] summary { border-bottom: 1px solid var(--color-line); }
+    .analysis-filter-panel[open] .analysis-filter-chevron { transform: rotate(180deg); }
+  }
+  @media (max-width: 550px) {
+    .analysis-metric { align-content: start; padding-top: 2.75rem; }
+    .analysis-metric-icon { width: 1.6rem; height: 1.6rem; inset-inline-start: .65rem; inset-inline-end: auto; }
+    .analysis-metric-icon :global(svg) { width: .9rem; height: .9rem; }
+    .analysis-metric dd { padding-inline-end: 0; }
+  }
+  @media (max-width: 420px) {
+    .analysis-filters { grid-template-columns: 1fr; }
+    .analysis-ranking :is(th,td) { padding-inline: .42rem; }
+    .analysis-ranking :is(thead th, th, td) { font-size: .72rem; }
+  }
 </style>
