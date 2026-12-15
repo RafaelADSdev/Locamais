@@ -7,6 +7,7 @@ export type ProductRow = {
   code: string;
   name: string;
   application: string;
+  observations: string[];
   image_path: string | null;
   featured_on_home: boolean;
   sort_order: number;
@@ -39,7 +40,7 @@ export type NewProductRow = ProductRow extends infer Row
   ? Row extends ProductRow ? Omit<Row, 'revision'> & { revision?: string } : never
   : never;
 
-export type ProductFields = Pick<NewProductRow, 'code' | 'name' | 'application' | 'group_slug'
+export type ProductFields = Pick<NewProductRow, 'code' | 'name' | 'application' | 'observations' | 'group_slug'
   | 'power_type' | 'power_label' | 'capacity_or_power' | 'weight_or_reach' | 'rental_period'
   | 'spec_label' | 'unit_label'>;
 
@@ -47,6 +48,7 @@ export function existingCatalogRows(): NewProductRow[] {
   return [
     ...EQUIPMENT_ITEMS.map((item, index): NewProductRow => ({
       id: item.id, code: item.code, name: item.name, application: item.application,
+      observations: item.observations ?? [],
       stream: 'locacao', group_slug: item.categorySlug,
       image_path: null, featured_on_home: item.featuredOnHome ?? false, sort_order: index,
       power_type: item.powerType ?? null, power_label: item.powerLabel ?? null,
@@ -56,6 +58,7 @@ export function existingCatalogRows(): NewProductRow[] {
     })),
     ...WAREHOUSE_ITEMS.map((item, index): NewProductRow => ({
       id: item.id, code: item.code, name: item.name, application: item.application,
+      observations: item.observations ?? [],
       stream: 'armazem', group_slug: item.departmentSlug,
       image_path: null, featured_on_home: item.featuredOnHome ?? false, sort_order: index,
       power_type: null, power_label: null, capacity_or_power: null, weight_or_reach: null, rental_period: null,
@@ -67,6 +70,7 @@ export function existingCatalogRows(): NewProductRow[] {
 export function toEquipment(row: Extract<ProductRow, { stream: 'locacao' }>, imageUrl?: string): EquipmentItem {
   return {
     id: row.id, code: row.code, name: row.name, application: row.application,
+    observations: row.observations,
     categorySlug: row.group_slug, powerType: row.power_type ?? undefined, powerLabel: row.power_label ?? undefined,
     capacityOrPower: row.capacity_or_power ?? undefined, weightOrReach: row.weight_or_reach ?? undefined,
     defaultPeriod: row.rental_period, featuredOnHome: row.featured_on_home, imageUrl,
@@ -76,6 +80,7 @@ export function toEquipment(row: Extract<ProductRow, { stream: 'locacao' }>, ima
 export function toWarehouse(row: Extract<ProductRow, { stream: 'armazem' }>, imageUrl?: string): WarehouseItem {
   return {
     id: row.id, code: row.code, name: row.name, application: row.application,
+    observations: row.observations,
     departmentSlug: row.group_slug, slug: row.slug, unitLabel: row.unit_label,
     specLabel: row.spec_label, featuredOnHome: row.featured_on_home, imageUrl,
   };

@@ -1,0 +1,92 @@
+---
+import ProductObservationRow from './ProductObservationRow.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { MAX_OBSERVATIONS } from '@/lib/catalog/admin-products';
+
+interface Props {
+  observations: string[];
+}
+
+const { observations } = Astro.props;
+---
+
+<fieldset class="observations-editor" data-observations-editor data-limit={MAX_OBSERVATIONS}>
+  <legend>Observações adicionais</legend>
+  <p class="admin-help">As observações aparecem na ficha do produto no catálogo.</p>
+  <input type="hidden" name="observations_present" value="1" />
+
+  <div class="observation-list" data-observation-list>
+    {observations.map((value, index) => <ProductObservationRow value={value} number={index + 1} />)}
+  </div>
+
+  <template data-observation-template><ProductObservationRow /></template>
+
+  <button class="admin-button admin-button--secondary" type="button" data-add-observation hidden>
+    <Icon name="plus" size={16} /> Adicionar observação
+  </button>
+  <p class="admin-help" data-observation-limit-message hidden>Limite de {MAX_OBSERVATIONS} observações por produto.</p>
+</fieldset>
+
+<script>
+  const editor = document.querySelector<HTMLFieldSetElement>('[data-observations-editor]');
+  const list = editor?.querySelector<HTMLElement>('[data-observation-list]');
+  const template = editor?.querySelector<HTMLTemplateElement>('[data-observation-template]');
+  const add = editor?.querySelector<HTMLButtonElement>('[data-add-observation]');
+  const limitMessage = editor?.querySelector<HTMLElement>('[data-observation-limit-message]');
+
+  if (editor && list && template && add && limitMessage) {
+    initEditor(list, template, add, limitMessage, Number(editor.dataset.limit));
+  }
+
+  function initEditor(list: HTMLElement, template: HTMLTemplateElement, add: HTMLButtonElement, limitMessage: HTMLElement, limit: number) {
+    function refresh() {
+      const rows = Array.from(list.querySelectorAll<HTMLElement>('[data-observation-row]'));
+      rows.forEach((row, index) => {
+        const label = row.querySelector<HTMLElement>('[data-observation-label]');
+        const remove = row.querySelector<HTMLButtonElement>('[data-remove-observation]');
+        if (label) label.textContent = `Observação ${index + 1}`;
+        if (remove) {
+          remove.hidden = false;
+          remove.setAttribute('aria-label', `Remover observação ${index + 1}`);
+        }
+      });
+      add.disabled = rows.length >= limit;
+      limitMessage.hidden = !add.disabled;
+    }
+
+    add.hidden = false;
+    refresh();
+
+    add.addEventListener('click', () => {
+      list.append(template.content.cloneNode(true));
+      refresh();
+      list.lastElementChild?.querySelector('input')?.focus();
+    });
+
+    list.addEventListener('click', (event) => {
+      if (!(event.target instanceof Element)) return;
+      const row = event.target.closest('[data-remove-observation]')?.closest('[data-observation-row]');
+      if (!row) return;
+      const focus = row.nextElementSibling?.querySelector('input') ?? row.previousElementSibling?.querySelector('input');
+      row.remove();
+      refresh();
+      (focus ?? add).focus();
+    });
+  }
+</script>
+
+<style>
+  .observations-editor {
+    min-inline-size: 0;
+    margin: 1.5rem 0 0;
+    padding: .75rem 0 0;
+    border: 0;
+    border-top: 1px solid var(--color-line);
+  }
+  .observations-editor legend { padding-right: .7rem; margin-bottom: 0; }
+  .observations-editor p { margin: 0 0 .65rem; }
+  .observation-list { display: grid; gap: .65rem; }
+  .observation-list > :global(:last-child) { margin-bottom: .65rem; }
+  [data-observation-limit-message] { margin: .45rem 0 0; }
+  [data-add-observation]:disabled { opacity: .6; cursor: default; }
+</style>

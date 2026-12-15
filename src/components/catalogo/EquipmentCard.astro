@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import Icon from '@/components/ui/Icon.astro';
+import ProductObservations from './ProductObservations.astro';
 import { RENTAL_PERIOD_LABELS, getEquipmentQuoteSpec } from '@/lib/data/equipment';
 import { getEquipmentItemImage } from '@/lib/data/media';
 import type { EquipmentItem } from '@/lib/types/catalog';
@@ -73,6 +74,8 @@ const quotePayload = JSON.stringify({
       </dl>
     )
   }
+
+  <ProductObservations observations={item.observations} />
 
   <div class="eq-card-actions">
     <span class="eq-period-note">

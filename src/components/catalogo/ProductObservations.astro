@@ -1,0 +1,30 @@
+---
+interface Props {
+  observations?: string[];
+}
+
+const { observations = [] } = Astro.props;
+---
+
+{observations.length > 0 && (
+  <div class="product-observations">
+    <strong>Observações</strong>
+    <ul>
+      {observations.map((text) => <li>{text}</li>)}
+    </ul>
+  </div>
+)}
+
+<style>
+  .product-observations {
+    display: grid;
+    gap: .35rem;
+    padding-top: .6rem;
+    border-top: 1px solid var(--color-line);
+    color: var(--color-ink-muted);
+    font-size: .8rem;
+    overflow-wrap: anywhere;
+  }
+  .product-observations strong { color: var(--color-ink); }
+  .product-observations ul { display: grid; gap: .2rem; margin: 0; padding-inline-start: 1.15em; }
+</style>

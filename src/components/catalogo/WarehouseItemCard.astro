@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import Icon from '@/components/ui/Icon.astro';
+import ProductObservations from './ProductObservations.astro';
 import { getWarehouseItemImage } from '@/lib/data/media';
 import type { WarehouseItem } from '@/lib/types/catalog';
 
@@ -58,6 +59,8 @@ const quotePayload = JSON.stringify({
     <span>Especificação</span>
     <strong>{item.specLabel}</strong>
   </div>
+
+  <ProductObservations observations={item.observations} />
 
   <div class="wh-foot">
     <span class="wh-unit">Venda por <strong>{item.unitLabel}</strong></span>

@@ -1,0 +1,29 @@
+---
+import { MAX_OBSERVATION_LENGTH } from '@/lib/catalog/admin-products';
+
+interface Props {
+  value?: string;
+  number?: number;
+}
+
+const { value = '', number = 1 } = Astro.props;
+---
+
+<div class="observation-row" data-observation-row>
+  <label class="admin-field">
+    <span data-observation-label>Observação {number}</span>
+    <input name="observation" type="text" value={value} maxlength={MAX_OBSERVATION_LENGTH} />
+  </label>
+  <button class="admin-button admin-button--secondary" type="button" data-remove-observation hidden>
+    Remover
+  </button>
+</div>
+
+<style>
+  .observation-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: .65rem;
+  }
+</style>

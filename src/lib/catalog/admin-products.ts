@@ -14,6 +14,8 @@ export const POWER_OPTIONS: Record<PowerType, string> = {
 
 export const STREAM_LABEL: Record<QuoteStream, string> = { locacao: 'Locação', armazem: 'Armazém' };
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+export const MAX_OBSERVATIONS = 12;
+export const MAX_OBSERVATION_LENGTH = 240;
 
 export function productGroupTitle(row: ProductRow) {
   const groups = row.stream === 'locacao' ? EQUIPMENT_CATEGORIES : WAREHOUSE_DEPARTMENTS;
@@ -30,7 +32,22 @@ function field(form: FormData, name: string, max: number, label: string, require
   return value;
 }
 
-function parseProduct(form: FormData, stream: QuoteStream, id: string): NewProductRow {
+function readObservations(form: FormData, previous: string[] = []) {
+  if (!form.has('observations_present')) return previous;
+
+  const observations = form.getAll('observation')
+    .filter((value): value is string => typeof value === 'string')
+    .map((value) => value.trim()).filter(Boolean);
+  if (observations.length > MAX_OBSERVATIONS) {
+    throw new ProductInputError(`Adicione até ${MAX_OBSERVATIONS} observações por produto.`);
+  }
+  if (observations.some((value) => value.length > MAX_OBSERVATION_LENGTH)) {
+    throw new ProductInputError(`Cada observação pode ter até ${MAX_OBSERVATION_LENGTH} caracteres.`);
+  }
+  return observations;
+}
+
+function parseProduct(form: FormData, stream: QuoteStream, id: string, previousObservations?: string[]): NewProductRow {
   const code = field(form, 'code', 32, 'Código', true).toUpperCase();
   if (!/^[A-Z0-9][A-Z0-9_-]{0,31}$/.test(code)) {
     throw new ProductInputError('Use letras, números, hífen ou sublinhado no código.');
@@ -39,6 +56,7 @@ function parseProduct(form: FormData, stream: QuoteStream, id: string): NewProdu
     id, code, image_path: null, featured_on_home: false, sort_order: 1000,
     name: field(form, 'name', 160, 'Nome', true),
     application: field(form, 'application', 1000, 'Descrição', true),
+    observations: readObservations(form, previousObservations),
   };
 
   if (stream === 'locacao') {
@@ -88,7 +106,7 @@ export async function saveProduct(client: AdminClient, form: FormData, existing?
     throw new ProductInputError('Este produto foi atualizado em outra sessão. Atualize a página para editar a versão mais recente.');
   }
 
-  const product = parseProduct(form, stream, existing?.id ?? `produto-${randomUUID()}`);
+  const product = parseProduct(form, stream, existing?.id ?? `produto-${randomUUID()}`, existing?.observations);
   const upload = form.get('picture');
   const hasFile = upload instanceof File && upload.size > 0;
   if (!existing && !hasFile) throw new ProductInputError('Adicione uma foto do produto.');

@@ -1,8 +1,9 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import Icon from '@/components/ui/Icon.astro';
+import ProductObservationsEditor from '@/components/admin/ProductObservationsEditor.astro';
 import { adminClient, getCatalogAdmin } from '@/lib/catalog/admin-session';
-import { POWER_OPTIONS, ProductInputError, saveProduct, STREAM_LABEL } from '@/lib/catalog/admin-products';
+import { MAX_OBSERVATIONS, POWER_OPTIONS, ProductInputError, saveProduct, STREAM_LABEL } from '@/lib/catalog/admin-products';
 import { productImageUrl } from '@/lib/catalog/catalog-server';
 import type { ProductRow } from '@/lib/catalog/catalog-rows';
 import { EQUIPMENT_CATEGORIES, RENTAL_PERIOD_LABELS } from '@/lib/data/equipment';
@@ -52,6 +53,9 @@ if (!failedToLoad && Astro.request.method === 'POST') {
 const title = editing ? 'Editar produto' : 'Novo produto';
 const field = (name: string, initial: string | null = null) => String(values?.get(name) ?? initial ?? '');
 const stream = (product?.stream ?? field('stream')) === 'armazem' ? 'armazem' : 'locacao';
+const observations = values?.has('observations_present')
+  ? values.getAll('observation').filter((value): value is string => typeof value === 'string').slice(0, MAX_OBSERVATIONS)
+  : product?.observations ?? [];
 const equipmentGroup = field('equipment-group', product?.stream === 'locacao' ? product.group_slug : null);
 const warehouseGroup = field('warehouse-group', product?.stream === 'armazem' ? product.group_slug : null);
 const bundledImage = product?.stream === 'locacao'
@@ -147,6 +151,7 @@ const preview = product ? productImageUrl(product.image_path) ?? bundledImage : 
                   </label>
                 </div>
               </fieldset>}
+              <ProductObservationsEditor observations={observations} />
             </div>
 
             <div class="admin-panel admin-panel--pad picture-panel">

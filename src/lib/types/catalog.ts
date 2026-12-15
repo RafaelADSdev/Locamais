@@ -43,6 +43,7 @@ export interface EquipmentItem {
   weightOrReach?: string;
   application: string;
   defaultPeriod: RentalPeriod;
+  observations?: string[];
   featuredOnHome?: boolean;
   imageUrl?: string;
 }
@@ -70,6 +71,7 @@ export interface WarehouseItem {
   unitLabel: string;
   specLabel: string;
   application: string;
+  observations?: string[];
   featuredOnHome?: boolean;
   imageUrl?: string;
 }
