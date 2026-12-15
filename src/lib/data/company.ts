@@ -37,7 +37,7 @@ export const COMPANY = {
     { label: 'Segunda a sexta', value: '07h30 às 17h30', note: 'Horário comercial padrão' },
     { label: 'Sábado', value: '07h30 às 12h00', note: 'Retiradas e suporte rápido' },
   ],
-  siteUrl: 'https://locamaisrecife.com.br',
+  siteUrl: 'https://locamais.vercuno.com.br',
 } as const;
 
 export const LOGISTICS_ZONES: LogisticsZone[] = [
