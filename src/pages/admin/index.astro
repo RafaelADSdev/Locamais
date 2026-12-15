@@ -2,22 +2,28 @@
 import { Image } from 'astro:assets';
 import Icon from '@/components/ui/Icon.astro';
 import AdminLayout from '@/layouts/AdminLayout.astro';
-import { adminClient, getCatalogAdmin } from '@/lib/catalog/admin-session';
+import { adminClient, getCatalogUser } from '@/lib/catalog/admin-session';
 import { adminProductPicture, productGroupTitle, STREAM_LABEL } from '@/lib/catalog/admin-products';
 import { listCatalogRows } from '@/lib/catalog/catalog-server';
 import type { ProductRow } from '@/lib/catalog/catalog-rows';
 
 export const prerender = false;
 
-if (!await getCatalogAdmin(adminClient(Astro))) return Astro.redirect('/admin/login', 303);
+const client = adminClient(Astro);
+const user = await getCatalogUser(client);
+if (!client || !user) return Astro.redirect('/admin/login', 303);
 
 const query = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 160);
 const stream = Astro.url.searchParams.get('tipo');
 const success = Astro.url.searchParams.get('salvo');
+const archived = Astro.url.searchParams.get('status') === 'excluidos';
+const listingPath = archived ? '/admin?status=excluidos' : '/admin';
 let products: ProductRow[] = [];
+let listing: ProductRow[] = [];
 let loadError = false;
 try {
-  products = await listCatalogRows();
+  products = await listCatalogRows(client);
+  listing = archived ? await listCatalogRows(client, true) : products;
 } catch {
   loadError = true;
   Astro.response.status = 503;
@@ -26,7 +32,7 @@ try {
 const searchable = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR');
 const term = searchable(query);
 const rentalCount = products.filter((product) => product.stream === 'locacao').length;
-const rows = products.map((product) => ({
+const rows = listing.map((product) => ({
   product, group: productGroupTitle(product),
 })).filter(({ product, group }) =>
   (!stream || stream === product.stream) && searchable(`${product.name} ${product.code} ${group}`).includes(term),
@@ -40,23 +46,33 @@ const rows = products.map((product) => ({
         <h1>Produtos</h1>
         <p>Gerencie o catálogo de locação e armazém.</p>
       </div>
-      <a class="admin-button admin-button--primary" href="/admin/produtos/novo"><Icon name="plus" size={17} /> Novo produto</a>
+      <div class="admin-actions inventory-heading-actions">
+        {user.role === 'admin' && <a class="admin-button admin-button--secondary" href="/admin/usuarios">Usuários</a>}
+        <a class="admin-button admin-button--primary" href="/admin/produtos/novo"><Icon name="plus" size={17} /> Novo produto</a>
+      </div>
     </div>
 
     {success === 'novo' && <p class="admin-notice admin-notice--ok" role="status">Produto cadastrado e publicado no catálogo.</p>}
     {success === 'edicao' && <p class="admin-notice admin-notice--ok" role="status">Alterações salvas no catálogo.</p>}
-    {loadError ? <p class="admin-notice" role="alert">Não foi possível carregar o catálogo. <a href="/admin">Tentar novamente</a></p> : (
+    {success === 'excluido' && <p class="admin-notice admin-notice--ok" role="status">Produto retirado do catálogo.</p>}
+    {success === 'restaurado' && <p class="admin-notice admin-notice--ok" role="status">Produto restaurado no catálogo.</p>}
+    {loadError ? <p class="admin-notice" role="alert">Não foi possível carregar o catálogo. <a href={listingPath}>Tentar novamente</a></p> : (
       <>
         <dl class="catalog-admin-counts">
-          <div><dt>Total de produtos</dt><dd>{products.length}</dd></div>
+          <div><dt>Produtos publicados</dt><dd>{products.length}</dd></div>
           <div><dt>Locação</dt><dd>{rentalCount}</dd></div>
           <div><dt>Armazém</dt><dd>{products.length - rentalCount}</dd></div>
         </dl>
 
         <section class="admin-panel admin-inventory" aria-labelledby="inventory-title">
           <div class="inventory-top">
-            <h2 id="inventory-title">Catálogo cadastrado</h2>
+            <h2 id="inventory-title">{archived ? 'Produtos excluídos' : 'Catálogo cadastrado'}</h2>
+            <nav class="inventory-tabs" aria-label="Situação dos produtos">
+              <a href="/admin" aria-current={archived ? undefined : 'page'}>Publicados</a>
+              <a href="/admin?status=excluidos" aria-current={archived ? 'page' : undefined}>Excluídos</a>
+            </nav>
             <form class="inventory-filters" action="/admin" method="get">
+              {archived && <input type="hidden" name="status" value="excluidos" />}
               <label class="admin-field">Buscar
                 <input type="search" name="q" value={query} maxlength="160" placeholder="Nome, código ou categoria" />
               </label>
@@ -85,12 +101,17 @@ const rows = products.map((product) => ({
                     <small class="tabular">{product.code} <span aria-hidden="true">·</span> {group}</small>
                   </div>
                   <span class={`stream-badge stream-badge--${product.stream}`}>{STREAM_LABEL[product.stream]}</span>
-                  <a class="inventory-edit" href={`/admin/produtos/${product.id}`} aria-label={`Editar ${product.name}`}>Editar <Icon name="arrow-right" size={15} /></a>
+                  <div class="inventory-row-actions">
+                    {!archived && <a class="inventory-edit" href={`/admin/produtos/${product.id}`} aria-label={`Editar ${product.name}`}>Editar</a>}
+                    <a class:list={['inventory-edit', !archived && 'inventory-delete']} href={`/admin/produtos/${product.id}/publicacao`} aria-label={`${archived ? 'Restaurar' : 'Excluir'} ${product.name}`}>
+                      {archived ? 'Restaurar' : 'Excluir'}
+                    </a>
+                  </div>
                 </li>
               ))}
             </ul>
           ) : (
-            <p class="inventory-empty">Nenhum produto encontrado. <a href="/admin">Limpar filtros</a></p>
+            <p class="inventory-empty">{archived && !listing.length ? 'Nenhum produto excluído.' : 'Nenhum produto encontrado.'} {(query || stream) && <a href={listingPath}>Limpar filtros</a>}</p>
           )}
         </section>
       </>
@@ -104,6 +125,10 @@ const rows = products.map((product) => ({
   .catalog-admin-counts dt { color: var(--color-ink-muted); font-size: .78rem; font-weight: 700; }
   .catalog-admin-counts dd { order: -1; margin: 0; font: 900 clamp(1.75rem, 5vw, 2.7rem)/1 var(--font-display); }
   .inventory-top { padding: clamp(.85rem, 3vw, 1.5rem); }
+  .inventory-heading-actions { flex-wrap: wrap; gap: .65rem; }
+  .inventory-tabs { display: flex; gap: .35rem; margin-bottom: 1rem; }
+  .inventory-tabs a { padding: .45rem .65rem; font-size: .82rem; font-weight: 750; border-bottom: 2px solid transparent; }
+  .inventory-tabs a[aria-current='page'] { color: var(--color-red-ink); border-color: currentColor; text-decoration: none; }
   .inventory-filters { display: grid; grid-template-columns: minmax(12rem, 22rem) minmax(9rem, 12rem) auto; align-items: end; justify-content: start; gap: .75rem; }
   .inventory-list { list-style: none; margin: 0; padding: 0; }
   .inventory-row { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr) minmax(6.5rem, auto) auto; align-items: center; gap: .85rem; border-top: 1px solid var(--color-line); padding: .7rem clamp(.85rem, 3vw, 1.5rem); }
@@ -113,6 +138,8 @@ const rows = products.map((product) => ({
   .inventory-name small { font-size: .73rem; color: var(--color-ink-muted); }
   .inventory-row .stream-badge { width: fit-content; }
   .inventory-edit { display: inline-flex; align-items: center; gap: .3rem; min-height: 2.5rem; font-size: .8rem; font-weight: 800; }
+  .inventory-row-actions { display: flex; gap: .85rem; justify-content: flex-end; }
+  .inventory-delete { color: var(--color-red-ink); }
   .inventory-empty { padding: 1rem 1.5rem 1.5rem; }
   @media (max-width: 690px) {
     .inventory-filters { grid-template-columns: minmax(0, 1fr) auto; }
@@ -120,7 +147,7 @@ const rows = products.map((product) => ({
     .inventory-row { grid-template-columns: 2.65rem minmax(0, 1fr) auto; gap: .25rem .6rem; }
     .inventory-image { grid-row: span 2; width: 2.65rem; height: 2.65rem; }
     .inventory-row .stream-badge { grid-row: 2; grid-column: 2; }
-    .inventory-edit { grid-column: 3; grid-row: 1 / span 2; }
-    .inventory-edit svg { display: none; }
+    .inventory-row-actions { grid-column: 3; grid-row: 1 / span 2; flex-direction: column; align-items: flex-end; gap: 0; }
+    .inventory-edit { min-height: 2rem; }
   }
 </style>

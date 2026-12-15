@@ -1,0 +1,143 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { adminClient, getCatalogUser } from '@/lib/catalog/admin-session';
+import { createCatalogMember, isCatalogRole, ROLE_LABELS } from '@/lib/catalog/admin-members';
+
+export const prerender = false;
+
+const client = adminClient(Astro);
+const user = await getCatalogUser(client);
+if (!client || !user) return Astro.redirect('/admin/login', 303);
+
+const admin = user.role === 'admin';
+const saved = Astro.url.searchParams.get('salvo');
+let issue = '';
+let enteredEmail = '';
+let enteredRole = 'employee';
+
+if (!admin) {
+  Astro.response.status = 403;
+} else if (Astro.request.method === 'POST') {
+  try {
+    const form = await Astro.request.formData();
+    if (form.get('action') === 'create') {
+      enteredEmail = String(form.get('email') ?? '').slice(0, 254);
+      enteredRole = form.get('role') === 'admin' ? 'admin' : 'employee';
+      issue = await createCatalogMember(form, user.id, client) ?? '';
+      if (!issue) return Astro.redirect('/admin/usuarios?salvo=criado', 303);
+    } else if (form.get('action') === 'update') {
+      const memberId = form.get('member_id');
+      const role = form.get('role');
+      const active = form.get('active');
+      if (typeof memberId === 'string' && isCatalogRole(role) && (active === 'true' || active === 'false')) {
+        const { data, error } = await client.rpc('locamais_update_member', {
+          member_id: memberId, member_role: role, member_active: active === 'true',
+        });
+        if (data) return Astro.redirect('/admin/usuarios?salvo=atualizado', 303);
+        issue = error?.code === '42501' ? 'Esta alteração de acesso não é permitida.' : 'Não foi possível atualizar este usuário.';
+      }
+    }
+    Astro.response.status = 400;
+    issue ||= 'Confira os dados informados.';
+  } catch {
+    Astro.response.status = 400;
+    issue = 'Não foi possível concluir a operação.';
+  }
+}
+
+const result = admin ? await client.rpc('locamais_list_members') : null;
+if (result?.error && !issue) Astro.response.status = 503;
+const members = result?.data ?? [];
+---
+
+<AdminLayout title="Usuários" signedIn>
+  <section class="container admin-wrap admin-wrap--form">
+    <a class="admin-back" href="/admin">← Voltar aos produtos</a>
+    <div class="admin-heading">
+      <div>
+        <h1>Usuários</h1>
+        {admin && <p>Gerencie as contas e os perfis de acesso da equipe.</p>}
+      </div>
+    </div>
+
+    {admin ? (
+      <>
+        {issue && <p class="admin-notice" role="alert">{issue}</p>}
+        {saved === 'criado' && <p class="admin-notice admin-notice--ok" role="status">Usuário criado. A conta já pode entrar no painel.</p>}
+        {saved === 'atualizado' && <p class="admin-notice admin-notice--ok" role="status">Acesso do usuário atualizado.</p>}
+
+        <section class="admin-panel admin-panel--pad member-panel" aria-labelledby="new-member-title">
+          <h2 id="new-member-title">Novo usuário</h2>
+          <form method="post" autocomplete="off" class="member-form">
+            <input type="hidden" name="action" value="create" />
+            <label class="admin-field">E-mail
+              <input name="email" type="email" value={enteredEmail} maxlength="254" required />
+            </label>
+            <label class="admin-field">Senha inicial
+              <input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required />
+            </label>
+            <label class="admin-field">Perfil de acesso
+              <select name="role">
+                <option value="employee" selected={enteredRole === 'employee'}>Funcionário</option>
+                <option value="admin" selected={enteredRole === 'admin'}>Administrador</option>
+              </select>
+            </label>
+            <button class="admin-button admin-button--primary" type="submit">Criar usuário</button>
+          </form>
+          <p class="admin-help member-help">Funcionários podem cadastrar, editar, excluir e restaurar produtos. Administradores também gerenciam os usuários.</p>
+        </section>
+
+        <section class="admin-panel admin-panel--pad member-panel" aria-labelledby="members-title">
+          <h2 id="members-title">Acessos cadastrados</h2>
+          {result?.error ? <p class="admin-notice" role="alert">Não foi possível carregar os usuários. <a href="/admin/usuarios">Tentar novamente</a></p> : (
+            <ul class="member-list">
+              {members.map((member) => (
+                <li class="member-row">
+                  <div><strong>{member.email}</strong>{member.user_id === user.id && <small>Sua conta · Administrador</small>}</div>
+                  {member.user_id !== user.id && (
+                    <form method="post" class="member-update" aria-label={`Acesso de ${member.email}`}>
+                      <input type="hidden" name="action" value="update" />
+                      <input type="hidden" name="member_id" value={member.user_id} />
+                      <label class="admin-field">Perfil
+                        <select name="role">
+                          {Object.entries(ROLE_LABELS).map(([value, label]) => <option value={value} selected={value === member.role}>{label}</option>)}
+                        </select>
+                      </label>
+                      <label class="admin-field">Acesso
+                        <select name="active">
+                          <option value="true" selected={member.active}>Ativo</option>
+                          <option value="false" selected={!member.active}>Desativado</option>
+                        </select>
+                      </label>
+                      <button class="admin-button admin-button--secondary" type="submit">Salvar acesso</button>
+                    </form>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </>
+    ) : <p class="admin-notice" role="alert">A gestão de usuários está disponível para administradores.</p>}
+  </section>
+</AdminLayout>
+
+<style>
+  .member-panel + .member-panel { margin-top: 1rem; }
+  .member-form, .member-update { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: .75rem; }
+  .member-form button { justify-self: start; }
+  .member-panel .member-help { margin: .85rem 0 0; font-size: .8rem; }
+  .member-list { list-style: none; margin: 0; padding: 0; }
+  .member-row { display: grid; grid-template-columns: minmax(10rem, 1fr) minmax(0, 1.75fr); gap: .75rem; align-items: center; padding: .85rem 0; border-top: 1px solid var(--color-line); }
+  .member-row strong { overflow-wrap: anywhere; }
+  .member-row small { display: block; color: var(--color-ink-muted); }
+  .member-update { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
+  @media (max-width: 700px) {
+    .member-row { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 470px) {
+    .member-form { grid-template-columns: 1fr; }
+    .member-update { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .member-update button { justify-self: start; }
+  }
+</style>

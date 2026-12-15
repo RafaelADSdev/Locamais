@@ -1,11 +1,11 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
-import { adminClient, getCatalogAdmin } from '@/lib/catalog/admin-session';
+import { adminClient, getCatalogUser } from '@/lib/catalog/admin-session';
 
 export const prerender = false;
 
 const client = adminClient(Astro);
-if (await getCatalogAdmin(client)) return Astro.redirect('/admin', 303);
+if (await getCatalogUser(client)) return Astro.redirect('/admin', 303);
 
 let message = '';
 let email = '';
@@ -20,12 +20,12 @@ if (!client) {
     if (email && email.length <= 254 && password && password.length <= 1024) {
       const { error } = await client.auth.signInWithPassword({ email, password });
       if (!error) {
-        if (await getCatalogAdmin(client)) return Astro.redirect('/admin', 303);
+        if (await getCatalogUser(client)) return Astro.redirect('/admin', 303);
         await client.auth.signOut({ scope: 'local' });
       }
       if (error?.status === 429) message = 'Muitas tentativas. Aguarde alguns minutos e tente novamente.';
     }
-    message ||= 'Confira o e-mail e a senha de uma conta administrativa.';
+    message ||= 'Confira o e-mail e a senha de uma conta com acesso ao painel.';
   } catch {
     message = 'Não foi possível entrar agora. Tente novamente.';
   }

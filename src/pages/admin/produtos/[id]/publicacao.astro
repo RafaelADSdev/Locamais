@@ -1,0 +1,68 @@
+---
+import { randomUUID } from 'node:crypto';
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { adminClient, getCatalogUser } from '@/lib/catalog/admin-session';
+
+export const prerender = false;
+
+const client = adminClient(Astro);
+if (!client || !await getCatalogUser(client)) return Astro.redirect('/admin/login', 303);
+
+const id = Astro.params.id ?? '';
+const { data: product, error } = await client.from('locamais_products')
+  .select('id,name,code,archived_at,revision').eq('id', id).maybeSingle();
+const archived = Boolean(product?.archived_at);
+const title = archived ? 'Restaurar produto' : 'Excluir produto';
+const back = archived ? '/admin?status=excluidos' : '/admin';
+let message = '';
+
+if (!product) {
+  Astro.response.status = error ? 503 : 404;
+  message = error ? 'Não foi possível carregar o produto.' : 'Produto não encontrado.';
+} else if (Astro.request.method === 'POST') {
+  try {
+    const fields = await Astro.request.formData();
+    const confirmed = fields.get('revision') === product.revision;
+    if (confirmed) {
+      const { data, error: saveError } = await client.from('locamais_products')
+        .update({ archived_at: archived ? null : new Date().toISOString(), revision: randomUUID() })
+        .eq('id', product.id).eq('revision', product.revision).select('id').maybeSingle();
+      if (data) return Astro.redirect(`/admin?salvo=${archived ? 'restaurado' : 'excluido'}`, 303);
+      Astro.response.status = saveError ? 503 : 409;
+      message = saveError ? 'Não foi possível atualizar o catálogo. Tente novamente.' : 'O produto mudou desde a confirmação. Confira a situação e tente novamente.';
+    } else {
+      Astro.response.status = 409;
+      message = 'O produto mudou desde a confirmação. Confira a situação e tente novamente.';
+    }
+  } catch {
+    Astro.response.status = 400;
+    message = 'Não foi possível confirmar a solicitação.';
+  }
+}
+---
+
+<AdminLayout title={title} signedIn>
+  <section class="container admin-wrap admin-wrap--form">
+    <a class="admin-back" href={back}>← Voltar aos produtos</a>
+    <div class="admin-heading"><h1>{title}</h1></div>
+    {message && <p class="admin-notice" role="alert">{message}</p>}
+    {product && (
+      <article class="admin-panel admin-panel--pad publication-panel">
+        <h2>{product.name}</h2>
+        <p class="tabular">{product.code}</p>
+        <p>{archived ? 'O produto voltará a aparecer no catálogo público.' : 'O produto sairá do catálogo público. Você pode restaurá-lo pela lista de excluídos.'}</p>
+        <form method="post" class="admin-actions">
+          <input type="hidden" name="revision" value={product.revision} />
+          <a class="admin-button admin-button--secondary" href={back}>Cancelar</a>
+          <button class="admin-button admin-button--primary" type="submit">{title}</button>
+        </form>
+      </article>
+    )}
+  </section>
+</AdminLayout>
+
+<style>
+  .publication-panel { max-width: 38rem; }
+  .publication-panel h2 { margin-bottom: .35rem; }
+  .publication-panel form { flex-wrap: wrap; margin-top: 1rem; }
+</style>

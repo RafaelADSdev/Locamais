@@ -27,10 +27,10 @@ export function adminClient(context: AdminContext) {
 
 export type AdminClient = NonNullable<ReturnType<typeof adminClient>>;
 
-export async function getCatalogAdmin(client: AdminClient | null) {
+export async function getCatalogUser(client: AdminClient | null) {
   if (!client) return null;
   const { data: { user }, error } = await client.auth.getUser();
   if (error || !user) return null;
-  const { data: allowed } = await client.rpc('locamais_is_admin');
-  return allowed ? user : null;
+  const { data: role } = await client.rpc('locamais_catalog_role');
+  return role ? { id: user.id, role } : null;
 }

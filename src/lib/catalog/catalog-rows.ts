@@ -12,6 +12,7 @@ export type ProductRow = {
   featured_on_home: boolean;
   sort_order: number;
   revision: string;
+  archived_at: string | null;
 } & ({
   stream: 'locacao';
   group_slug: string;
@@ -37,7 +38,7 @@ export type ProductRow = {
 });
 
 export type NewProductRow = ProductRow extends infer Row
-  ? Row extends ProductRow ? Omit<Row, 'revision'> & { revision?: string } : never
+  ? Row extends ProductRow ? Omit<Row, 'revision' | 'archived_at'> & { revision?: string } : never
   : never;
 
 export type ProductFields = Pick<NewProductRow, 'code' | 'name' | 'application' | 'observations' | 'group_slug'

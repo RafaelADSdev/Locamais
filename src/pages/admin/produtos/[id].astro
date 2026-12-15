@@ -2,7 +2,7 @@
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import Icon from '@/components/ui/Icon.astro';
 import ProductObservationsEditor from '@/components/admin/ProductObservationsEditor.astro';
-import { adminClient, getCatalogAdmin } from '@/lib/catalog/admin-session';
+import { adminClient, getCatalogUser } from '@/lib/catalog/admin-session';
 import { adminProductPicture, MAX_OBSERVATIONS, POWER_OPTIONS, ProductInputError, saveProduct, STREAM_LABEL } from '@/lib/catalog/admin-products';
 import type { ProductRow } from '@/lib/catalog/catalog-rows';
 import { EQUIPMENT_CATEGORIES, RENTAL_PERIOD_LABELS } from '@/lib/data/equipment';
@@ -11,7 +11,7 @@ import { WAREHOUSE_DEPARTMENTS } from '@/lib/data/warehouse';
 export const prerender = false;
 
 const client = adminClient(Astro);
-if (!client || !await getCatalogAdmin(client)) return Astro.redirect('/admin/login', 303);
+if (!client || !await getCatalogUser(client)) return Astro.redirect('/admin/login', 303);
 
 const id = Astro.params.id ?? '';
 const editing = id !== 'novo';
@@ -19,6 +19,7 @@ let product: ProductRow | undefined;
 let failedToLoad = false;
 if (editing) {
   const { data, error } = await client.from('locamais_products').select('*').eq('id', id).maybeSingle();
+  if (data?.archived_at) return Astro.redirect(`/admin/produtos/${data.id}/publicacao`, 303);
   if (data) product = data;
   else {
     failedToLoad = true;

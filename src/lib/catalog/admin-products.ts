@@ -139,7 +139,7 @@ export async function saveProduct(client: AdminClient, form: FormData, existing?
   };
   const table = client.from('locamais_products');
   const result = await (existing
-    ? table.update(changes).eq('id', id).eq('revision', existing.revision).select('id').maybeSingle()
+    ? table.update(changes).eq('id', id).eq('revision', existing.revision).is('archived_at', null).select('id').maybeSingle()
     : table.insert({ ...product, image_path: imagePath }).select('id').single());
 
   if (result.error || !result.data) {

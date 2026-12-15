@@ -25,7 +25,7 @@ npm run preview
 
 ## Catálogo administrativo
 
-No Supabase, aplique a [migração](supabase/migrations/202612140001_locamais_catalog.sql) e importe o catálogo original. O `psql` usa a conexão de administrador configurada no ambiente. A importação pode ser executada novamente e preserva os produtos já gravados.
+No Supabase, aplique as [migrações do catálogo](supabase/migrations/) em ordem e importe os produtos originais. O `psql` usa a conexão de administrador configurada no ambiente. A importação pode ser executada novamente e preserva os produtos já gravados.
 
 ```bash
 node supabase/seed-catalog.mts | psql -X -v ON_ERROR_STOP=1
@@ -33,4 +33,6 @@ node supabase/seed-catalog.mts | psql -X -v ON_ERROR_STOP=1
 
 Configure `SUPABASE_URL` e `SUPABASE_ANON_KEY` a partir de `.env.example`. Preencha `SUPABASE_PUBLIC_URL` se as imagens puderem ser servidas diretamente por um endereço público do Supabase. Na VPS, `npm run build` gera `dist/client` e `dist/server`. Use `npm start` para servir ambos.
 
-O painel fica em `/admin`. Cadastre as contas no Supabase Auth e autorize cada conta pelo seu UUID em `locamais_private.admins`. Quem está na lista pode cadastrar e editar produtos e enviar fotos. A área pública consulta o catálogo com permissões de leitura.
+O painel fica em `/admin`. Administradores e funcionários podem cadastrar, editar, excluir e restaurar produtos. A exclusão retira o produto do catálogo público e preserva o registro para restauração.
+
+Cadastre o primeiro administrador pelo Supabase Auth e conceda o perfil `admin` ao UUID da conta em `locamais_private.members`. Esse administrador pode criar contas e gerenciar o acesso em `/admin/usuarios`. Configure `LOCAMAIS_SUPABASE_SERVICE_KEY` no ambiente do servidor Node.js para habilitar o cadastro de usuários pelo painel.

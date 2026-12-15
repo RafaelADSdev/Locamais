@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { EQUIPMENT_ITEMS } from '@/lib/data/equipment';
 import { WAREHOUSE_ITEMS } from '@/lib/data/warehouse';
 import { toEquipment, toWarehouse } from './catalog-rows';
@@ -6,18 +7,28 @@ import type { NewProductRow, ProductFields, ProductRow } from './catalog-rows';
 
 export const PRODUCT_IMAGES_BUCKET = 'locamais-products';
 
+export type CatalogRole = 'admin' | 'employee';
+export type CatalogMember = { user_id: string; email: string; role: CatalogRole; active: boolean };
+
 export type CatalogDatabase = {
   public: {
     Tables: {
       locamais_products: {
         Row: ProductRow;
         Insert: NewProductRow;
-        Update: Partial<ProductFields & Pick<ProductRow, 'image_path' | 'revision'>>;
+        Update: Partial<ProductFields & Pick<ProductRow, 'image_path' | 'revision' | 'archived_at'>>;
         Relationships: [];
       };
     };
     Views: Record<never, never>;
-    Functions: { locamais_is_admin: { Args: Record<never, never>; Returns: boolean } };
+    Functions: {
+      locamais_catalog_role: { Args: Record<never, never>; Returns: CatalogRole | null };
+      locamais_list_members: { Args: Record<never, never>; Returns: CatalogMember[] };
+      locamais_update_member: {
+        Args: { member_id: string; member_role: CatalogRole; member_active: boolean };
+        Returns: boolean;
+      };
+    };
   };
 };
 
@@ -50,15 +61,15 @@ function publicCatalogClient() {
   });
 }
 
-export async function listCatalogRows() {
-  const client = publicCatalogClient();
+export async function listCatalogRows(client: SupabaseClient<CatalogDatabase> | null, archived = false) {
   if (!client) throw new Error('Catálogo Supabase sem configuração.');
 
   const products: ProductRow[] = [];
   const pageSize = 500;
   for (let offset = 0; ; offset += pageSize) {
-    const { data, error } = await client.from('locamais_products').select('*').order('sort_order').order('id')
-      .range(offset, offset + pageSize - 1);
+    const base = client.from('locamais_products').select('*');
+    const result = archived ? base.not('archived_at', 'is', null) : base.is('archived_at', null);
+    const { data, error } = await result.order('sort_order').order('id').range(offset, offset + pageSize - 1);
     if (error) throw error;
     products.push(...data);
     if (data.length < pageSize) return products;
@@ -70,8 +81,7 @@ export async function loadPublicCatalog() {
   if (!catalogConnection()) return original;
 
   try {
-    const rows = await listCatalogRows();
-    if (!rows.length) return original;
+    const rows = await listCatalogRows(publicCatalogClient());
     const equipment = [];
     const warehouse = [];
     for (const row of rows) {
@@ -82,6 +92,6 @@ export async function loadPublicCatalog() {
     return { equipment, warehouse };
   } catch (error) {
     console.warn('Catálogo Supabase indisponível.', error instanceof Error ? error.message : error);
-    return original;
+    return { equipment: [], warehouse: [] };
   }
 }
