@@ -3,13 +3,10 @@ import AdminLayout from '@/layouts/AdminLayout.astro';
 import Icon from '@/components/ui/Icon.astro';
 import ProductObservationsEditor from '@/components/admin/ProductObservationsEditor.astro';
 import { adminClient, getCatalogAdmin } from '@/lib/catalog/admin-session';
-import { MAX_OBSERVATIONS, POWER_OPTIONS, ProductInputError, saveProduct, STREAM_LABEL } from '@/lib/catalog/admin-products';
-import { productImageUrl } from '@/lib/catalog/catalog-server';
+import { adminProductPicture, MAX_OBSERVATIONS, POWER_OPTIONS, ProductInputError, saveProduct, STREAM_LABEL } from '@/lib/catalog/admin-products';
 import type { ProductRow } from '@/lib/catalog/catalog-rows';
 import { EQUIPMENT_CATEGORIES, RENTAL_PERIOD_LABELS } from '@/lib/data/equipment';
 import { WAREHOUSE_DEPARTMENTS } from '@/lib/data/warehouse';
-import { getEquipmentItemImage, getWarehouseItemImage } from '@/lib/data/media';
-import { toEquipment } from '@/lib/catalog/catalog-rows';
 
 export const prerender = false;
 
@@ -58,10 +55,8 @@ const observations = values?.has('observations_present')
   : product?.observations ?? [];
 const equipmentGroup = field('equipment-group', product?.stream === 'locacao' ? product.group_slug : null);
 const warehouseGroup = field('warehouse-group', product?.stream === 'armazem' ? product.group_slug : null);
-const bundledImage = product?.stream === 'locacao'
-  ? getEquipmentItemImage(toEquipment(product))?.src.src
-  : product?.stream === 'armazem' ? getWarehouseItemImage(product.slug)?.src : undefined;
-const preview = product ? productImageUrl(product.image_path) ?? bundledImage : undefined;
+const picture = product ? adminProductPicture(product) : undefined;
+const preview = typeof picture?.src === 'string' ? picture.src : picture?.src.src;
 ---
 
 <AdminLayout title={title} signedIn>

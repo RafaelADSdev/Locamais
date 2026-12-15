@@ -1,9 +1,10 @@
 ---
+import { Image } from 'astro:assets';
 import Icon from '@/components/ui/Icon.astro';
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { adminClient, getCatalogAdmin } from '@/lib/catalog/admin-session';
-import { productGroupTitle, STREAM_LABEL } from '@/lib/catalog/admin-products';
-import { listCatalogRows, productImageUrl } from '@/lib/catalog/catalog-server';
+import { adminProductPicture, productGroupTitle, STREAM_LABEL } from '@/lib/catalog/admin-products';
+import { listCatalogRows } from '@/lib/catalog/catalog-server';
 import type { ProductRow } from '@/lib/catalog/catalog-rows';
 
 export const prerender = false;
@@ -26,10 +27,10 @@ const searchable = (value: string) => value.normalize('NFD').replace(/\p{Diacrit
 const term = searchable(query);
 const rentalCount = products.filter((product) => product.stream === 'locacao').length;
 const rows = products.map((product) => ({
-  product, image: productImageUrl(product.image_path), group: productGroupTitle(product),
+  product, group: productGroupTitle(product),
 })).filter(({ product, group }) =>
   (!stream || stream === product.stream) && searchable(`${product.name} ${product.code} ${group}`).includes(term),
-);
+).map((row) => ({ ...row, image: adminProductPicture(row.product) }));
 ---
 
 <AdminLayout title="Produtos" signedIn>
@@ -74,9 +75,11 @@ const rows = products.map((product) => ({
             <ul class="inventory-list">
               {rows.map(({ product, image, group }) => (
                 <li class="inventory-row">
-                  {image
-                    ? <img class="inventory-image" src={image} alt="" width="60" height="48" loading="lazy" decoding="async" />
-                    : <span class="inventory-image" aria-hidden="true"><Icon name="package" size={21} /></span>}
+                  {image ? (
+                    typeof image.src === 'string'
+                      ? <img class="inventory-image" src={image.src} alt="" width="60" height="48" loading="lazy" decoding="async" />
+                      : <Image class="inventory-image" src={image.src} alt="" title={image.isCategoryImage ? 'Imagem da linha' : undefined} width={60} height={48} widths={[60, 120]} sizes="60px" loading="lazy" decoding="async" />
+                  ) : <span class="inventory-image" aria-hidden="true"><Icon name="package" size={21} /></span>}
                   <div class="inventory-name">
                     <strong>{product.name}</strong>
                     <small class="tabular">{product.code} <span aria-hidden="true">·</span> {group}</small>

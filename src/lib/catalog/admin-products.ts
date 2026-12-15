@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
 import { EQUIPMENT_CATEGORIES, RENTAL_PERIOD_LABELS } from '@/lib/data/equipment';
+import { getEquipmentItemImage, getWarehouseItemImage } from '@/lib/data/media';
 import { WAREHOUSE_DEPARTMENTS } from '@/lib/data/warehouse';
 import type { PowerType, QuoteStream, WarehouseDepartmentSlug } from '@/lib/types/catalog';
 import { isRentalPeriod } from '@/lib/orcamento/whatsapp-quote';
 import type { AdminClient } from './admin-session';
 import type { NewProductRow, ProductFields, ProductRow } from './catalog-rows';
-import { PRODUCT_IMAGES_BUCKET } from './catalog-server';
+import { toEquipment } from './catalog-rows';
+import { PRODUCT_IMAGES_BUCKET, productImageUrl } from './catalog-server';
 
 export const POWER_OPTIONS: Record<PowerType, string> = {
   '220v': '220 V', bivolt: 'Bivolt', combustao: 'Combustão', estrutural: 'Estrutural / manual',
@@ -20,6 +22,15 @@ export const MAX_OBSERVATION_LENGTH = 240;
 export function productGroupTitle(row: ProductRow) {
   const groups = row.stream === 'locacao' ? EQUIPMENT_CATEGORIES : WAREHOUSE_DEPARTMENTS;
   return groups.find(({ slug }) => slug === row.group_slug)?.title ?? STREAM_LABEL[row.stream];
+}
+
+export function adminProductPicture(row: ProductRow) {
+  const uploaded = productImageUrl(row.image_path);
+  if (uploaded) return { src: uploaded, isCategoryImage: false };
+  if (row.stream === 'locacao') return getEquipmentItemImage(toEquipment(row));
+
+  const warehouseImage = getWarehouseItemImage(row.slug);
+  return warehouseImage ? { src: warehouseImage, isCategoryImage: false } : undefined;
 }
 
 export class ProductInputError extends Error {}
