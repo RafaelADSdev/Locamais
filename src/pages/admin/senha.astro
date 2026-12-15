@@ -1,0 +1,97 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { adminClient, getCatalogUser } from '@/lib/catalog/admin-session';
+import { isValidCatalogPassword, MAX_PASSWORD_BYTES, MIN_PASSWORD_LENGTH } from '@/lib/catalog/password-rules';
+
+export const prerender = false;
+
+const client = adminClient(Astro);
+const user = await getCatalogUser(client);
+if (!client || !user) return Astro.redirect('/admin/login', 303);
+
+const changed = Astro.request.method === 'GET' && Astro.url.searchParams.get('alterada') === '1';
+let message = '';
+
+if (Astro.request.method === 'POST') {
+  try {
+    const fields = await Astro.request.formData();
+    const current = fields.get('current_password');
+    const password = fields.get('password');
+    const confirmation = fields.get('confirmation');
+
+    if (!user.email || typeof current !== 'string' || !current || current.length > 1024) {
+      message = 'Informe a senha atual da sua conta.';
+    } else if (!isValidCatalogPassword(password)) {
+      message = `Use pelo menos ${MIN_PASSWORD_LENGTH} caracteres na nova senha. O limite é de ${MAX_PASSWORD_BYTES} bytes.`;
+    } else if (password !== confirmation) {
+      message = 'A confirmação está diferente da nova senha.';
+    } else if (current === password) {
+      message = 'Escolha uma senha diferente da atual.';
+    } else {
+      // Verify the current password even when the shared Auth instance does not require it on updates.
+      const { data, error } = await client.auth.signInWithPassword({ email: user.email, password: current });
+      if (error?.code === 'invalid_credentials') {
+        message = 'A senha atual está incorreta.';
+      } else if (error?.status === 429) {
+        Astro.response.status = 429;
+        message = 'Muitas tentativas. Aguarde alguns minutos e tente novamente.';
+      } else if (error || data.user?.id !== user.id) {
+        Astro.response.status = 503;
+        message = 'Não foi possível confirmar a senha atual. Tente novamente.';
+      } else {
+        const { error: updateError } = await client.auth.updateUser({ password, current_password: current });
+        if (!updateError) return Astro.redirect('/admin/senha?alterada=1', 303);
+        if (updateError.code === 'same_password') message = 'Escolha uma senha diferente da atual.';
+        else if (updateError.code === 'weak_password') message = 'Use uma senha mais forte, com uma combinação menos previsível.';
+        else {
+          Astro.response.status = updateError.status === 429 ? 429 : 503;
+          message = updateError.status === 429
+            ? 'Muitas tentativas. Aguarde alguns minutos e tente novamente.'
+            : 'Não foi possível confirmar a alteração. Tente novamente.';
+        }
+      }
+    }
+  } catch {
+    message = 'Não foi possível confirmar a alteração. Tente novamente.';
+  }
+  if (Astro.response.status === 200) Astro.response.status = 400;
+}
+---
+
+<AdminLayout title="Alterar senha" signedIn>
+  <section class="container admin-wrap admin-wrap--form password-page" aria-labelledby="password-title">
+    <a class="admin-back" href="/admin">← Voltar aos produtos</a>
+    <div class="admin-heading"><h1 id="password-title">Alterar senha</h1></div>
+    <div class="admin-panel admin-panel--pad password-panel">
+      {message && <p class="admin-notice" role="alert">{message}</p>}
+      {changed && <p class="admin-notice admin-notice--ok" role="status">Senha alterada com sucesso.</p>}
+      <form method="post" action="/admin/senha" class="password-form">
+        <input type="hidden" name="username" value={user.email} autocomplete="username" />
+        <label class="admin-field">Senha atual
+          <input name="current_password" type="password" autocomplete="current-password" maxlength="1024" required />
+        </label>
+        <div class="password-new">
+          <label class="admin-field">Nova senha
+            <input name="password" type="password" autocomplete="new-password" aria-describedby="password-hint" minlength={MIN_PASSWORD_LENGTH} maxlength={MAX_PASSWORD_BYTES} required />
+          </label>
+          <small class="admin-help" id="password-hint">Use pelo menos {MIN_PASSWORD_LENGTH} caracteres.</small>
+        </div>
+        <label class="admin-field">Confirmar nova senha
+          <input name="confirmation" type="password" autocomplete="new-password" minlength={MIN_PASSWORD_LENGTH} maxlength={MAX_PASSWORD_BYTES} required />
+        </label>
+        <div class="admin-actions">
+          <a class="admin-button admin-button--secondary" href="/admin">Cancelar</a>
+          <button class="admin-button admin-button--primary" type="submit">Salvar nova senha</button>
+        </div>
+      </form>
+    </div>
+  </section>
+</AdminLayout>
+
+<style>
+  .password-page { max-width: 40rem; }
+  .password-panel { max-width: 34rem; }
+  .password-form { display: grid; gap: 1rem; }
+  .password-new { display: grid; gap: .4rem; }
+  .password-form .admin-actions { gap: .65rem; flex-wrap: wrap; }
+</style>

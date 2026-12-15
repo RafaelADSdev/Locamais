@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { AdminClient } from './admin-session';
 import { catalogConnection, catalogFetch } from './catalog-server';
 import type { CatalogRole } from './catalog-server';
+import { isValidCatalogPassword, MAX_PASSWORD_BYTES, MIN_PASSWORD_LENGTH } from './password-rules';
 
 export const ROLE_LABELS: Record<CatalogRole, string> = { admin: 'Administrador', employee: 'Funcionário' };
 
@@ -26,8 +27,8 @@ export async function createCatalogMember(form: FormData, administratorId: strin
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !isCatalogRole(role)) {
     return 'Informe um e-mail válido e selecione um perfil.';
   }
-  if (typeof password !== 'string' || password.trim().length < 12 || Buffer.byteLength(password) > 72) {
-    return 'Use uma senha inicial de pelo menos 12 caracteres. O limite é de 72 bytes.';
+  if (!isValidCatalogPassword(password)) {
+    return `Use uma senha inicial de pelo menos ${MIN_PASSWORD_LENGTH} caracteres. O limite é de ${MAX_PASSWORD_BYTES} bytes.`;
   }
 
   const client = provisioningClient();

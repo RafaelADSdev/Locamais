@@ -2,6 +2,7 @@
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { adminClient, getCatalogUser } from '@/lib/catalog/admin-session';
 import { createCatalogMember, isCatalogRole, ROLE_LABELS } from '@/lib/catalog/admin-members';
+import { MAX_PASSWORD_BYTES, MIN_PASSWORD_LENGTH } from '@/lib/catalog/password-rules';
 
 export const prerender = false;
 
@@ -74,7 +75,7 @@ const members = result?.data ?? [];
               <input name="email" type="email" value={enteredEmail} maxlength="254" required />
             </label>
             <label class="admin-field">Senha inicial
-              <input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required />
+              <input name="password" type="password" autocomplete="new-password" minlength={MIN_PASSWORD_LENGTH} maxlength={MAX_PASSWORD_BYTES} required />
             </label>
             <label class="admin-field">Perfil de acesso
               <select name="role">

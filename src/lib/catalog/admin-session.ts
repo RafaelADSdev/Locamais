@@ -32,5 +32,5 @@ export async function getCatalogUser(client: AdminClient | null) {
   const { data: { user }, error } = await client.auth.getUser();
   if (error || !user) return null;
   const { data: role } = await client.rpc('locamais_catalog_role');
-  return role ? { id: user.id, role } : null;
+  return role ? { id: user.id, email: user.email, role } : null;
 }
