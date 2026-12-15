@@ -94,6 +94,10 @@ const waLink = buildWhatsAppDirectUrl(
   <div class="container footer-bottom">
     <span>© {currentYear} {COMPANY.fullName}. Todos os direitos reservados.</span>
     <span>Arruda, Recife, Pernambuco.</span>
+    <a class="footer-credit" href="https://vercuno.com.br/">
+      <span>Feito por</span>
+      <img src="/brand/vercuno.svg" alt="Vercuno" width="527" height="103" loading="lazy" />
+    </a>
   </div>
 </footer>
 
@@ -199,6 +203,19 @@ const waLink = buildWhatsAppDirectUrl(
     color: var(--color-on-dark-muted);
   }
 
+  .footer-credit {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+  }
+
+  .footer-credit img {
+    width: 112px;
+    height: auto;
+    filter: brightness(0) invert(1);
+  }
+
   @media (max-width: 1020px) {
     .footer-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -208,6 +225,11 @@ const waLink = buildWhatsAppDirectUrl(
   @media (max-width: 600px) {
     .footer-grid {
       grid-template-columns: 1fr;
+    }
+
+    .footer-bottom {
+      flex-direction: column;
+      align-items: flex-start;
     }
   }
 </style>
