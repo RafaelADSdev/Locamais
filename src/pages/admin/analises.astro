@@ -177,7 +177,7 @@ const metrics = [
   .analysis-titlebar { display: flex; justify-content: space-between; align-items: end; gap: .7rem 1rem; flex-wrap: wrap; margin-bottom: 1.35rem; }
   .analysis-titlebar h1 { margin: 0; font-size: clamp(2.35rem, 4.4vw, 3.6rem); letter-spacing: -.035em; }
   .analysis-dates { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.15rem; padding: .35rem .65rem; border: 1px solid var(--color-line); border-radius: var(--radius-sm); color: var(--color-ink-muted); background: var(--color-white); font-size: .74rem; font-weight: 700; }
-  .analysis-dates :global(svg) { color: var(--color-red-ink); }
+  .analysis-dates :global(svg) { color: var(--color-accent-ink); }
   .analysis-filter-panel { margin-bottom: var(--analysis-gap); }
   .analysis-filter-panel summary { display: none; }
   .analysis-filters { display: grid; grid-template-columns: repeat(2, minmax(8rem, .8fr)) minmax(0, 1.5fr) minmax(10rem, 1fr) auto; gap: .7rem; align-items: end; padding: clamp(.8rem, 2vw, 1.1rem); }
@@ -187,11 +187,11 @@ const metrics = [
   .analysis-metric { position: relative; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: .3rem; border: 1px solid var(--color-line); border-radius: var(--radius-lg); padding: clamp(.65rem, 2vw, 1.35rem); background: var(--color-white); }
   .analysis-metric dt { grid-row: 2; font-size: clamp(.68rem, 1.3vw, .85rem); font-weight: 750; color: var(--color-ink-muted); }
   .analysis-metric dd { grid-row: 1; margin: 0; padding-inline-end: 2.6rem; font: 900 clamp(1.7rem, 4vw, 3.15rem)/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -.035em; overflow-wrap: anywhere; }
-  .analysis-metric-icon, .analysis-section-icon { display: grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; border-radius: var(--radius-sm); color: var(--color-red-ink); background: var(--color-red-soft); }
+  .analysis-metric-icon, .analysis-section-icon { display: grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; border-radius: var(--radius-sm); color: var(--color-accent-ink); background: var(--color-accent-soft); }
   .analysis-metric-icon { position: absolute; inset-inline-end: clamp(.65rem, 2vw, 1.35rem); top: clamp(.65rem, 2vw, 1.35rem); }
   .analysis-metric--primary { background: var(--color-carbon); border-color: var(--color-carbon); color: var(--color-on-dark); }
   .analysis-metric--primary dt { color: var(--color-on-dark-muted); }
-  .analysis-metric--primary .analysis-metric-icon { color: var(--color-red-on-dark); background: var(--color-carbon-elevated); border: 1px solid var(--color-carbon-border); }
+  .analysis-metric--primary .analysis-metric-icon { color: var(--color-accent-on-dark); background: var(--color-carbon-elevated); border: 1px solid var(--color-carbon-border); }
   .analysis-overview { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); align-items: stretch; gap: var(--analysis-gap); margin-bottom: var(--analysis-gap); }
   .analysis-section { min-width: 0; border-radius: var(--radius-lg); padding: clamp(1rem, 2.2vw, 1.45rem); }
   .analysis-section-header { display: flex; align-items: center; gap: .75rem; margin: 0 0 1rem; }
@@ -202,7 +202,7 @@ const metrics = [
   .analysis-rank-order { display: flex; flex-wrap: wrap; gap: .2rem; padding: .2rem; border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-paper); font-size: .74rem; font-weight: 750; }
   .analysis-rank-order a { padding: .35rem .6rem; text-decoration: none; }
   .analysis-rank-order a:hover { text-decoration: underline; }
-  .analysis-rank-order a[aria-current] { color: var(--color-red-ink); background: var(--color-white); box-shadow: 0 0 0 1px var(--color-line); border-radius: var(--radius-xs); }
+  .analysis-rank-order a[aria-current] { color: var(--color-accent-ink); background: var(--color-white); box-shadow: 0 0 0 1px var(--color-line); border-radius: var(--radius-xs); }
   .analysis-table-wrap { margin-top: .95rem; overflow-x: auto; border: 1px solid var(--color-line); border-radius: var(--radius-sm); }
   .analysis-ranking { width: 100%; min-width: 17rem; border-collapse: collapse; font-size: .85rem; }
   .analysis-ranking thead { background: var(--color-paper); }

@@ -129,7 +129,7 @@ const rows = listing.map((product) => ({
   .inventory-heading-actions { flex-wrap: wrap; gap: .65rem; }
   .inventory-tabs { display: flex; gap: .35rem; margin-bottom: 1rem; }
   .inventory-tabs a { padding: .45rem .65rem; font-size: .82rem; font-weight: 750; border-bottom: 2px solid transparent; }
-  .inventory-tabs a[aria-current='page'] { color: var(--color-red-ink); border-color: currentColor; text-decoration: none; }
+  .inventory-tabs a[aria-current='page'] { color: var(--color-accent-ink); border-color: currentColor; text-decoration: none; }
   .inventory-filters { display: grid; grid-template-columns: minmax(12rem, 22rem) minmax(9rem, 12rem) auto; align-items: end; justify-content: start; gap: .75rem; }
   .inventory-list { list-style: none; margin: 0; padding: 0; }
   .inventory-row { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr) minmax(6.5rem, auto) auto; align-items: center; gap: .85rem; border-top: 1px solid var(--color-line); padding: .7rem clamp(.85rem, 3vw, 1.5rem); }
@@ -140,7 +140,7 @@ const rows = listing.map((product) => ({
   .inventory-row .stream-badge { width: fit-content; }
   .inventory-edit { display: inline-flex; align-items: center; gap: .3rem; min-height: 2.5rem; font-size: .8rem; font-weight: 800; }
   .inventory-row-actions { display: flex; gap: .85rem; justify-content: flex-end; }
-  .inventory-delete { color: var(--color-red-ink); }
+  .inventory-delete { color: var(--color-danger-ink); }
   .inventory-empty { padding: 1rem 1.5rem 1.5rem; }
   @media (max-width: 690px) {
     .inventory-filters { grid-template-columns: minmax(0, 1fr) auto; }

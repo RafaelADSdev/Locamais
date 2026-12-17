@@ -211,8 +211,8 @@ const controlsId = `${variant}-filter-controls`;
     width: 42px;
     height: 42px;
     border-radius: var(--radius-md);
-    background: var(--color-red-soft);
-    color: var(--color-red-ink);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-ink);
   }
 
   .filter-search {
@@ -230,9 +230,9 @@ const controlsId = `${variant}-filter-controls`;
   }
 
   .filter-search:focus-within {
-    border-color: var(--color-red-ink);
+    border-color: var(--color-accent-ink);
     background: var(--color-white);
-    outline: 2px solid var(--color-red-soft);
+    outline: 2px solid var(--color-accent-soft);
   }
 
   .filter-search input {
@@ -312,7 +312,7 @@ const controlsId = `${variant}-filter-controls`;
 
   .category-tile :global(.category-check) {
     grid-area: 1 / 2;
-    color: var(--color-red-ink);
+    color: var(--color-accent-ink);
     opacity: 0;
     transform: translateY(2px) scale(0.92);
     transition: opacity var(--transition-fast), transform var(--transition-fast);
@@ -346,9 +346,9 @@ const controlsId = `${variant}-filter-controls`;
   }
 
   .category-tile[aria-pressed='true'] {
-    border-color: var(--color-red-ink);
-    background: var(--color-red-soft);
-    color: var(--color-red-ink);
+    border-color: var(--color-accent-ink);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-ink);
   }
 
   .category-tile[aria-pressed='true'] .category-code {
@@ -488,7 +488,7 @@ const controlsId = `${variant}-filter-controls`;
   }
 
   .filter-reset {
-    color: var(--color-red-ink);
+    color: var(--color-accent-ink);
   }
 
   .filter-results {
@@ -532,8 +532,8 @@ const controlsId = `${variant}-filter-controls`;
 
     .filter-reset:hover,
     .filter-technical a:hover {
-      background: var(--color-red-soft);
-      color: var(--color-red-ink);
+      background: var(--color-accent-soft);
+      color: var(--color-accent-ink);
     }
   }
 
@@ -640,7 +640,7 @@ const controlsId = `${variant}-filter-controls`;
 
     .mobile-filter-toggle :global(.mobile-filter-chevron) { margin-inline-start: auto; }
     .mobile-filter-toggle[aria-expanded='true'] :global(.mobile-filter-chevron) { transform: rotate(180deg); }
-    .mobile-filter-count:not([hidden]) { padding: 2px 6px; border-radius: var(--radius-xs); background: var(--color-red-soft); color: var(--color-red-ink); }
+    .mobile-filter-count:not([hidden]) { padding: 2px 6px; border-radius: var(--radius-xs); background: var(--color-accent-soft); color: var(--color-accent-ink); }
     .mobile-filter-toggle:not([hidden]) + .filter-controls:not([hidden]) { margin-top: 12px; }
     .mobile-filter-results:not([hidden]) { justify-content: center; margin-top: 12px; background: var(--color-carbon); color: var(--color-white); }
   }

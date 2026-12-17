@@ -91,11 +91,13 @@
   --color-ink-muted: #494952;
   --color-on-dark: #ffffff;
   --color-on-dark-muted: #d0d0d8;
-  --color-red: #e30606;
-  --color-red-hover: #be0404;
-  --color-red-ink: #b80404;
-  --color-red-on-dark: #ff7c7c;
-  --color-red-soft: #fdeaea;
+  --color-accent: #17375f;
+  --color-accent-hover: #102946;
+  --color-accent-ink: #17375f;
+  --color-accent-on-dark: #a4c7f4;
+  --color-focus: #4d78ad;
+  --color-danger-ink: #b80404;
+  --color-accent-soft: #e7eef8;
   --color-whatsapp: #25d366;
   --color-success-ink: #0c6b32;
   --color-success-soft: #e9f8ef;
@@ -145,7 +147,7 @@ body {
   background: var(--color-paper);
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  caret-color: var(--color-red);
+  caret-color: var(--color-accent);
 }
 
 html:has(body.nav-open, body.drawer-open) {
@@ -187,12 +189,12 @@ a {
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-red);
+  outline: 3px solid var(--color-focus);
   outline-offset: 3px;
 }
 
 ::selection {
-  background: var(--color-red);
+  background: var(--color-accent);
   color: var(--color-white);
 }
 
@@ -332,7 +334,7 @@ p:last-child {
 }
 
 .stream-badge--locacao {
-  background: var(--color-red);
+  background: var(--color-accent);
   color: var(--color-white);
 }
 
@@ -354,7 +356,7 @@ p:last-child {
   z-index: 1000;
   padding: 10px 14px;
   border-radius: var(--radius-sm);
-  background: var(--color-red);
+  background: var(--color-accent);
   color: var(--color-white);
   font-weight: 700;
   text-decoration: none;
@@ -409,7 +411,7 @@ p:last-child {
 .quote-toast button {
   border: 0;
   border-radius: var(--radius-xs);
-  background: var(--color-red);
+  background: var(--color-accent);
   color: var(--color-white);
   padding: 6px 10px;
   font-size: 0.78rem;
