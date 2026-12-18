@@ -15,14 +15,13 @@ const waLink = buildWhatsAppDirectUrl(
 >
   <section class="contact-hero" data-analytics-zone="abertura">
     <div class="container">
-      <h1>Atendimento Comercial e Balcão Arruda</h1>
+      <h1>Como podemos ajudar?</h1>
       <p>
-        Entre em contato direto pelo WhatsApp, ligue para a central ou retire seus equipamentos e
-        materiais no endereço de Recife.
+        Fale com a equipe comercial ou confira os horários e o endereço da unidade no Arruda, Recife.
       </p>
-      <div class="contact-mobile-actions">
+      <div class="contact-quick-actions">
         <a href={waLink} target="_blank" rel="noopener noreferrer"><Icon name="whatsapp" size={17} /> WhatsApp</a>
-        <a href="#solicitar-orcamento">Formulário <Icon name="arrow-right" size={16} /></a>
+        <a href="#solicitar-orcamento">Preencher pedido <Icon name="arrow-right" size={16} /></a>
       </div>
     </div>
   </section>
@@ -175,7 +174,7 @@ const waLink = buildWhatsAppDirectUrl(
 
 <style>
   .contact-hero {
-    background: var(--color-carbon);
+    background: var(--masthead-background);
     color: var(--color-white);
     padding-block: clamp(32px, 4.5vw, 52px);
   }
@@ -381,7 +380,30 @@ const waLink = buildWhatsAppDirectUrl(
     background: var(--color-accent-hover);
   }
 
-  .contact-mobile-actions { display: none; }
+  .contact-quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 18px;
+  }
+
+  .contact-quick-actions a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 15px;
+    border: 1px solid var(--color-accent-on-dark);
+    border-radius: var(--radius-sm);
+    color: var(--color-white);
+    font-size: 0.85rem;
+    font-weight: 800;
+    text-decoration: none;
+  }
+
+  .contact-quick-actions a:first-child,
+  .contact-quick-actions a:hover { background: var(--color-accent); }
 
   @media (max-width: 900px) {
     .contact-grid {
@@ -389,9 +411,4 @@ const waLink = buildWhatsAppDirectUrl(
     }
   }
 
-  @media (max-width: 620px) {
-    .contact-mobile-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-    .contact-mobile-actions a { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--color-carbon-border); border-radius: var(--radius-sm); color: var(--color-white); font-size: .8rem; font-weight: 800; text-decoration: none; }
-    .contact-mobile-actions a:first-child { background: var(--color-accent-ink); border-color: var(--color-accent-ink); }
-  }
 </style>

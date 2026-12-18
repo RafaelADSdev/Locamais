@@ -7,7 +7,7 @@ import { COMPANY, LOGISTICS_ZONES } from '@/lib/data/company';
   <div class="workspace-list-col">
     <div class="workspace-panel">
       <div class="panel-top">
-        <h2>Itens selecionados para cotação</h2>
+        <h2>Itens do orçamento</h2>
         <button type="button" class="clear-btn" data-clear-quote>
           <Icon name="trash" size={16} />
           <span>Limpar lista</span>
@@ -15,11 +15,9 @@ import { COMPANY, LOGISTICS_ZONES } from '@/lib/data/company';
       </div>
 
       <div class="workspace-empty" data-workspace-empty>
-        <p>Seu romaneio ainda está vazio.</p>
-        <p>
-          Explore as linhas de locação ou os corredores do armazém para adicionar equipamentos e
-          consumíveis antes de enviar para o WhatsApp.
-        </p>
+        <span class="empty-icon"><Icon name="clipboard" size={25} /></span>
+        <h3>Sua lista está vazia</h3>
+        <p>Adicione equipamentos para locação ou materiais do armazém para começar.</p>
         <div class="workspace-empty-actions">
           <a href="/equipamentos">Adicionar equipamentos</a>
           <a href="/armazem">Adicionar itens do armazém</a>
@@ -31,7 +29,7 @@ import { COMPANY, LOGISTICS_ZONES } from '@/lib/data/company';
   </div>
 
   <form class="workspace-form" data-quote-form>
-    <h2>Dados da obra e logística</h2>
+    <h2>Dados para atendimento</h2>
     <p class="form-note">
       Preencha os dados para agilizar a confirmação de disponibilidade, frete e modalidade de
       atendimento.
@@ -371,13 +369,20 @@ import { COMPANY, LOGISTICS_ZONES } from '@/lib/data/company';
     cursor: not-allowed;
   }
 
+  .empty-icon { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius-md); background: var(--color-accent-soft); color: var(--color-accent); }
+
   .workspace-empty {
-    padding: 6px 0 2px;
+    padding: clamp(16px, 4vw, 36px);
+    background: var(--color-paper);
+    border: 1px dashed var(--color-line);
+    border-radius: var(--radius-md);
   }
 
   .workspace-empty[hidden] {
     display: none;
   }
+
+  .workspace-empty h3 { margin-top: 12px; }
 
   .workspace-empty p {
     font-size: 0.9rem;
@@ -402,6 +407,17 @@ import { COMPANY, LOGISTICS_ZONES } from '@/lib/data/company';
     font-size: 0.84rem;
     font-weight: 700;
     text-decoration: none;
+  }
+
+  .workspace-empty-actions a + a {
+    background: var(--color-white);
+    color: var(--color-accent-ink);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  .workspace-empty-actions a:hover {
+    background: var(--color-accent);
+    color: var(--color-white);
   }
 
   .workspace-items :global(.ws-list) {

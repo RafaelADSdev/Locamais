@@ -104,8 +104,9 @@ const quotePayload = JSON.stringify({
     object-fit: cover;
   }
 
-  .wh-card:hover {
-    border-color: var(--color-carbon);
+  .wh-card:hover,
+  .wh-card:focus-within {
+    border-color: var(--color-focus);
     box-shadow: var(--shadow-sm);
   }
 

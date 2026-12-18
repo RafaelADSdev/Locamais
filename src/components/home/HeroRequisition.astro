@@ -67,7 +67,8 @@ const heroWhatsAppUrl = buildWhatsAppDirectUrl(
   <div class="container hero-grid">
     <div class="hero-copy">
       <h1 id="hero-title">
-        Equipamentos e materiais em um só pedido.
+        Alugue equipamentos.
+        <span>Abasteça sua obra.</span>
       </h1>
 
       <p class="hero-lead">
@@ -76,36 +77,41 @@ const heroWhatsAppUrl = buildWhatsAppDirectUrl(
       </p>
 
       <div class="hero-actions">
-        <ButtonLink
-          id="hero-primary-cta"
-          href={heroWhatsAppUrl}
-          variant="primary"
-          target="_blank"
-          icon="whatsapp"
-        >
-          Solicitar orçamento no WhatsApp
+        <ButtonLink href="/equipamentos" variant="light" icon="arrow-right">
+          Ver equipamentos
         </ButtonLink>
-
-        <a class="hero-catalog-link" href="/equipamentos">
-          Ver equipamentos <Icon name="arrow-right" size={16} />
+        <ButtonLink id="hero-primary-cta" href={heroWhatsAppUrl} variant="secondary" target="_blank" icon="whatsapp">
+          Pedir orçamento
+        </ButtonLink>
+        <a class="hero-catalog-link" href="/armazem">
+          Ver materiais e EPIs <Icon name="arrow-right" size={16} />
         </a>
       </div>
     </div>
 
-    <section class="dispatch-board" aria-labelledby="simulator-title" data-analytics-zone="simulador">
-      <div class="dispatch-media">
-        <Image
-          src={HERO_DEPOT_IMAGE}
-          widths={[360, 480, 760, 1120]}
-          sizes="(max-width: 640px) calc(100vw - 28px), (max-width: 980px) 95vw, 48vw"
-          alt="Pátio organizado da LocaMais com betoneiras, andaimes metálicos e compactadores prontos para expedição"
-          loading="eager"
-          fetchpriority="high"
-        />
-      </div>
+    <div class="dispatch-media">
+      <Image
+        src={HERO_DEPOT_IMAGE}
+        widths={[360, 480, 760, 1120]}
+        sizes="(max-width: 980px) calc(100vw - 40px), 48vw"
+        alt="Pátio da LocaMais com betoneiras, andaimes e compactadores"
+        loading="eager"
+        fetchpriority="high"
+      />
+    </div>
+  </div>
 
+  <div class="container simulator-container">
+    <details class="dispatch-board" data-analytics-zone="simulador">
+      <summary class="simulator-summary">
+        <span>
+          <strong>Simule os itens da sua obra</strong>
+          <small>Escolha uma etapa para montar a lista do orçamento.</small>
+        </span>
+        <Icon name="chevron-down" size={21} />
+      </summary>
       <div class="dispatch-composer" data-hero-simulator>
-        <h2 id="simulator-title">Simulador rápido de carga</h2>
+        <h2 id="simulator-title">Qual é a etapa da sua obra?</h2>
 
         <div class="stage-tabs" role="tablist" aria-label="Etapa da obra">
           {
@@ -200,7 +206,7 @@ const heroWhatsAppUrl = buildWhatsAppDirectUrl(
           ))
         }
       </div>
-    </section>
+    </details>
   </div>
 </section>
 
@@ -322,8 +328,8 @@ const heroWhatsAppUrl = buildWhatsAppDirectUrl(
 
 <style>
   .hero-dispatch {
-    padding-block: clamp(24px, 3vw, 38px);
-    background: var(--color-carbon);
+    padding-block: clamp(32px, 5vw, 72px) clamp(22px, 3vw, 42px);
+    background: radial-gradient(ellipse at 80% 0%, var(--color-accent) 0%, transparent 72%), var(--color-carbon);
     color: var(--color-white);
     border-top: 2px solid var(--color-accent);
     border-bottom: 1px solid var(--color-carbon-border);
@@ -331,7 +337,7 @@ const heroWhatsAppUrl = buildWhatsAppDirectUrl(
 
   .hero-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
     align-items: center;
     gap: clamp(24px, 3.2vw, 42px);
   }
@@ -344,11 +350,15 @@ const heroWhatsAppUrl = buildWhatsAppDirectUrl(
   }
 
   .hero-copy h1 {
-    max-width: 18ch;
+    max-width: 15ch;
+    font-size: clamp(2.65rem, 5.1vw, 5.05rem);
+    line-height: 0.99;
     margin-top: 0;
     margin-bottom: 14px;
     color: var(--color-white);
   }
+
+  .hero-copy h1 span { display: block; color: var(--color-accent-on-dark); }
 
   .hero-lead {
     max-width: 46ch;
@@ -361,21 +371,26 @@ const heroWhatsAppUrl = buildWhatsAppDirectUrl(
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 20px;
+    gap: 10px;
   }
 
-  .hero-actions :global(.lm-btn) {
-    padding: 11px 16px;
-    font-size: 0.85rem;
+  .hero-actions :global(.lm-btn--secondary) {
+    border-color: var(--color-accent-on-dark);
+    color: var(--color-white);
+  }
+
+  .hero-actions :global(.lm-btn--secondary:hover) {
+    background: var(--color-accent);
   }
 
   .hero-catalog-link {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
     gap: 8px;
+    flex-basis: 100%;
+    justify-content: flex-start;
     min-height: 44px;
-    font-size: 0.85rem;
+    font-size: 0.9rem;
     font-weight: 700;
     color: var(--color-white);
     text-decoration: none;
@@ -385,11 +400,29 @@ const heroWhatsAppUrl = buildWhatsAppDirectUrl(
     text-decoration: underline;
   }
 
+  .simulator-container { margin-top: clamp(20px, 3.4vw, 44px); }
+
+  .simulator-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 70px;
+    padding: 12px clamp(16px, 3vw, 28px);
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .simulator-summary::-webkit-details-marker { display: none; }
+  .simulator-summary strong, .simulator-summary small { display: block; }
+  .simulator-summary small { color: var(--color-on-dark-muted); }
+  .simulator-summary :global(svg) { flex: none; color: var(--color-accent-on-dark); }
+  .dispatch-board[open] .simulator-summary :global(svg) { transform: rotate(180deg); }
+
   .dispatch-board {
     position: relative;
     overflow: hidden;
-    display: flex;
-    flex-direction: column;
+    padding: 3px;
     background: var(--color-carbon-elevated);
     color: var(--color-white);
     border-radius: var(--radius-lg);
@@ -398,7 +431,8 @@ const heroWhatsAppUrl = buildWhatsAppDirectUrl(
 
   .dispatch-media {
     position: relative;
-    aspect-ratio: 16 / 6;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-lg);
     overflow: hidden;
     border-bottom: 1px solid var(--color-carbon-border);
   }
@@ -432,7 +466,9 @@ const heroWhatsAppUrl = buildWhatsAppDirectUrl(
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
-    padding: 18px;
+    max-width: 760px;
+    margin-inline: auto;
+    padding: 20px;
   }
 
   .dispatch-composer h2 {
@@ -598,6 +634,8 @@ const heroWhatsAppUrl = buildWhatsAppDirectUrl(
   }
 
   @media (max-width: 600px) {
+    .dispatch-media { aspect-ratio: 16 / 9; }
+    .hero-catalog-link { justify-content: center; }
     .dispatch-composer {
       padding: 14px;
     }
